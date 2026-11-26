@@ -1,0 +1,1549 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JURASSIA AR - Petualangan Seru Dinosaurus Anak</title>
+  <meta name="theme-color" content="#38bdf8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./dino-loading.png" />
+  <!-- Google model-viewer untuk AR Real-Time Android (ARCore SLAM + Gyro Surface Mapping) -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <!-- QR Code Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      /* Palette Ceria & Lucu Ramah Anak */
+      --bg-gradient: radial-gradient(circle at 50% 15%, #bbf7d0 0%, #7dd3fc 45%, #38bdf8 100%);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --card-border: #38bdf8;
+      --bubble-yellow: #fef08a;
+      --candy-pink: #f43f5e;
+      --candy-orange: #fb923c;
+      --candy-green: #22c55e;
+      --candy-purple: #a855f7;
+      --candy-blue: #0284c7;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --font-family: 'Comic Sans MS', 'Chalkboard SE', 'Fredoka', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 3px solid #facc15;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15), 0 0 15px rgba(250, 204, 21, 0.4);
+    }
+
+    .brand-badge .icon {
+      font-size: 1.6rem;
+      animation: wiggle 2.5s infinite;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-12deg); }
+      40% { transform: rotate(12deg); }
+      60% { transform: rotate(-6deg); }
+      80% { transform: rotate(6deg); }
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #0284c7;
+      text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+    }
+
+    .brand-title p {
+      font-size: 0.65rem;
+      color: #16a34a;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .header-btns {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-fun {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 2.5px solid #38bdf8;
+      color: #0369a1;
+      padding: 7px 13px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+      transition: all 0.2s ease;
+    }
+
+    .btn-fun:hover {
+      transform: translateY(-2px) scale(1.05);
+      border-color: #facc15;
+      background: #fef08a;
+    }
+
+    .btn-bgm {
+      background: linear-gradient(135deg, #fef08a, #fde047);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .btn-bgm.playing {
+      background: linear-gradient(135deg, #a7f3d0, #34d399);
+      border-color: #059669;
+      color: #064e3b;
+    }
+
+    .btn-jury {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      border-color: #fde047;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+    }
+    .btn-jury:hover {
+      background: linear-gradient(135deg, #d97706, #b45309);
+    }
+
+    /* 3D & Native AR Model Viewer */
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+      outline: none;
+      position: relative;
+    }
+
+    /* Cute 3D Plesio Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(224, 242, 254, 0.96) 0%, rgba(186, 230, 253, 0.96) 60%, rgba(125, 211, 252, 0.98) 100%);
+      padding: 24px;
+      backdrop-filter: blur(14px);
+      transition: opacity 0.4s ease, visibility 0.4s;
+    }
+
+    .loading-overlay.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .plesio-float-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .plesio-float-box {
+      width: 170px;
+      height: 170px;
+      animation: plesioBounce 2.2s ease-in-out infinite alternate;
+      filter: drop-shadow(0 12px 24px rgba(2, 132, 199, 0.35));
+    }
+
+    .plesio-shadow {
+      width: 110px;
+      height: 16px;
+      background: rgba(2, 132, 199, 0.25);
+      border-radius: 50%;
+      margin-top: -12px;
+      animation: shadowPulse 2.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes plesioBounce {
+      0%   { transform: translateY(0) rotate(-3deg); }
+      100% { transform: translateY(-16px) rotate(4deg); }
+    }
+
+    @keyframes shadowPulse {
+      0%   { transform: scale(1); opacity: 0.35; }
+      100% { transform: scale(0.75); opacity: 0.15; }
+    }
+
+    .loading-bubble {
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      border-radius: 22px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #0369a1;
+      text-align: center;
+      max-width: 320px;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .progress-bar-container {
+      width: 220px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, #facc15, #f43f5e, #38bdf8);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .loading-subtext {
+      font-size: 0.76rem;
+      color: #0284c7;
+      margin-top: 8px;
+      font-weight: 800;
+    }
+
+    /* Launch AR Button */
+    .ar-button-container {
+      position: absolute;
+      bottom: 125px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .ar-launch-button {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1.05rem;
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: 3.5px solid #bbf7d0;
+      box-shadow: 0 8px 25px rgba(22, 163, 74, 0.4), 0 0 20px rgba(34, 197, 94, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      animation: pulse-bounce 2s infinite ease-in-out;
+      transition: transform 0.2s;
+    }
+
+    .ar-launch-button:hover { transform: scale(1.08); }
+
+    @keyframes pulse-bounce {
+      0%, 100% { transform: scale(1); box-shadow: 0 8px 25px rgba(22, 163, 74, 0.4); }
+      50% { transform: scale(1.05); box-shadow: 0 12px 35px rgba(22, 163, 74, 0.6); }
+    }
+
+    /* Floating Play Bar */
+    .interactive-play-bar {
+      position: absolute;
+      top: 72px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .action-badge {
+      background: #ffffff;
+      border: 2.5px solid #38bdf8;
+      color: #0369a1;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      transition: all 0.2s;
+    }
+
+    .action-badge:hover {
+      transform: translateY(-2px) scale(1.05);
+    }
+
+    /* ROWR! Button */
+    .badge-roar {
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(239, 68, 68, 0.4);
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+    .badge-roar:hover {
+      background: linear-gradient(135deg, #dc2626, #ea580c);
+      box-shadow: 0 6px 22px rgba(239, 68, 68, 0.6);
+    }
+
+    .badge-speech {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      border-color: #e0f2fe;
+      color: #ffffff;
+    }
+
+    .badge-narrator-toggle {
+      background: linear-gradient(135deg, #c084fc, #a855f7);
+      border-color: #fdf4ff;
+      color: #ffffff;
+    }
+
+    .badge-quiz {
+      background: linear-gradient(135deg, #facc15, #eab308);
+      border-color: #fef9c3;
+      color: #713f12;
+    }
+
+    .badge-facts {
+      background: #ffffff;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+
+    /* Bottom Panel: Dinosaur Carousel */
+    .bottom-panel {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .selector-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      border-radius: 24px;
+      border: 3px solid #7dd3fc;
+      box-shadow: 0 10px 30px rgba(2, 132, 199, 0.2);
+      scrollbar-width: none;
+    }
+    .selector-bar::-webkit-scrollbar { display: none; }
+
+    .dino-card {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      color: #334155;
+      padding: 8px 16px;
+      border-radius: 18px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .dino-card:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    .dino-card.active {
+      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.4);
+      transform: scale(1.05);
+    }
+
+    /* Quick controls row */
+    .controls-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .control-chip {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 2px solid #7dd3fc;
+      color: #0369a1;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .control-chip.active {
+      background: #22c55e;
+      color: #ffffff;
+      border-color: #86efac;
+    }
+
+    select.anim-dropdown {
+      background: rgba(255, 255, 255, 0.9);
+      color: #0369a1;
+      border: 2px solid #7dd3fc;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: #ffffff;
+      border: 3.5px solid #38bdf8;
+      border-radius: 28px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), 0 0 30px rgba(56, 189, 248, 0.3);
+      position: relative;
+      animation: pop-modal 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes pop-modal {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: #fee2e2;
+      border: 2px solid #f87171;
+      color: #ef4444;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+
+    .modal-head { margin-bottom: 14px; }
+    .modal-head h2 {
+      font-size: 1.4rem;
+      color: #0284c7;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+    }
+    .modal-head p { font-size: 0.85rem; color: #16a34a; font-weight: 800; }
+
+    .jury-section {
+      background: #f8fafc;
+      border-left: 5px solid #f59e0b;
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #334155;
+    }
+    .jury-section h3 {
+      font-size: 1rem;
+      color: #d97706;
+      margin-bottom: 6px;
+      font-weight: 900;
+    }
+    .jury-tag {
+      display: inline-block;
+      background: #e0f2fe;
+      border: 1.5px solid #38bdf8;
+      color: #0369a1;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+      margin: 2px;
+    }
+
+    .quiz-question {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #0284c7;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .quiz-btn {
+      background: #f8fafc;
+      border: 2.5px solid #cbd5e1;
+      color: #1e293b;
+      padding: 12px 18px;
+      border-radius: 18px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .quiz-btn:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+    .quiz-btn.correct {
+      background: #dcfce7 !important;
+      border-color: #22c55e !important;
+      color: #15803d !important;
+    }
+    .quiz-btn.wrong {
+      background: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #b91c1c !important;
+    }
+
+    #qrcodeBox {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 18px;
+      display: inline-block;
+      margin: 10px 0;
+      border: 2px solid #7dd3fc;
+    }
+
+    .toast-popup {
+      position: fixed;
+      top: 75px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #facc15;
+      color: #713f12;
+      font-weight: 900;
+      font-size: 0.9rem;
+      padding: 10px 24px;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 25px rgba(0,0,0,0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 200;
+    }
+    .toast-popup.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Bursting Touch / Click Sparkle Particle */
+    .sparkle-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      user-select: none;
+      animation: particleBurst 0.65s cubic-bezier(0.15, 0.8, 0.4, 1) forwards;
+    }
+
+    @keyframes particleBurst {
+      0% {
+        transform: translate(-50%, -50%) scale(0.5);
+        opacity: 1;
+      }
+      60% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand-badge">
+      <span class="icon">🦖</span>
+      <div class="brand-title">
+        <h1>JURASSIA AR</h1>
+        <p>Petualangan Dinosaurus Anak</p>
+      </div>
+    </div>
+
+    <div class="header-btns">
+      <!-- Background Music Toggle Button -->
+      <button class="btn-fun btn-bgm" id="btnToggleBgm" title="Musik Latar (TV Time)">
+        <span id="bgmIcon">🎵</span> <span id="bgmText">Musik: OFF</span>
+      </button>
+      <button class="btn-fun btn-jury" id="btnJury" title="Latar Belakang & Mode Juri Lomba">
+        <span>🏆</span> Mode Juri
+      </button>
+      <button class="btn-fun" id="btnUpload" title="Buka File GLB Baru dari Komputer">
+        <span>📂</span> File
+      </button>
+      <button class="btn-fun" id="btnQR" title="Scan QR Code di HP">
+        <span>📱</span> QR
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Action Badges -->
+  <div class="interactive-play-bar">
+    <!-- ROWR! Button -->
+    <button class="action-badge badge-roar" id="btnRoar" title="Dengarkan Raungan Dinosaurus Asli!">
+      <span>🔊</span> <b>ROWR!</b>
+    </button>
+    <!-- Fakta Unik Suara Narator Cilik (Piko / Riri) -->
+    <button class="action-badge badge-speech" id="btnSpeech" title="Dengarkan Fakta Unik Dinosaurus">
+      <span>🗣️</span> <b>Fakta Unik</b> <span id="narratorBadge" style="font-size: 0.74rem; background: rgba(255,255,255,0.28); padding: 2px 8px; border-radius: 999px; font-weight: 900;">👦 Piko</span>
+    </button>
+    <button class="action-badge badge-quiz" id="btnQuiz" title="Tebak Dinosaurus Bersama!">
+      <span>🎯</span> <b>Kuis Seru</b>
+    </button>
+    <button class="action-badge badge-facts" id="btnFacts" title="Lihat Ensiklopedia & Biodata Lengkap">
+      <span>📖</span> <b>Biodata</b>
+    </button>
+  </div>
+
+  <!-- Animated Loading Overlay Screen with 3D cute_plesio.glb Bouncing -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="plesio-float-container">
+      <div class="plesio-float-box">
+        <model-viewer
+          id="loadingPlesioViewer"
+          src="./cute_plesio.glb"
+          alt="Dinosaurus Lucu 3D"
+          auto-rotate
+          rotation-per-second="45deg"
+          camera-controls
+          disable-zoom
+          disable-pan
+          interaction-prompt="none"
+          shadow-intensity="1.5"
+          exposure="1.1"
+          environment-image="neutral"
+          style="width: 170px; height: 170px; outline: none; background: transparent;">
+        </model-viewer>
+      </div>
+      <div class="plesio-shadow"></div>
+    </div>
+    <div class="loading-bubble" id="loadingBubble">
+      Piko sedang memanggil T-Rex...
+    </div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" id="progressBarFill"></div>
+    </div>
+    <div class="loading-subtext" id="loadingSubtext">
+      Menyiapkan petualangan 3D AR... 15%
+    </div>
+  </div>
+
+  <!-- Google 3D Viewer & Real-Time Android AR with Gyro & Surface Mapping -->
+  <model-viewer
+    id="viewer"
+    src="./jurassia_optimized_models/trex.glb"
+    alt="Model 3D Dinosaurus Jurassia"
+    auto-rotate
+    rotation-per-second="20deg"
+    camera-controls
+    touch-action="pan-y"
+    shadow-intensity="2"
+    shadow-softness="0.5"
+    exposure="1.1"
+    environment-image="neutral"
+    ar
+    ar-modes="scene-viewer webxr quick-look"
+    ar-placement="floor"
+    ar-scale="auto"
+    loading="eager"
+    autoplay>
+
+    <!-- AR Launch Button -->
+    <div slot="ar-button" class="ar-button-container">
+      <button class="ar-launch-button">
+        <span>📷</span>
+        <span>Lihat Dino di Ruanganmu (AR)</span>
+      </button>
+      <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.85); padding: 3px 12px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac;">
+        🔍 Kamera &amp; Gyro Mengunci Posisi Dinosaurus di Lantai
+      </span>
+    </div>
+
+    <div slot="ar-prompt">
+      <div style="position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #0369a1; border: 2.5px solid #38bdf8; font-weight: 900; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.15);">
+        Arahkan kamera ke lantai datar untuk memunculkan dinosaurus!
+      </div>
+    </div>
+  </model-viewer>
+
+  <!-- Bottom Panel: Dinosaur Selection & Controls -->
+  <div class="bottom-panel">
+    <div class="controls-row">
+      <button class="control-chip active" id="btnAutoRotate">
+        <span>🔄</span> Putar Otomatis
+      </button>
+      <button class="control-chip" id="btnResetView">
+        <span>🎯</span> Reset Kamera
+      </button>
+      <div style="display: flex; align-items: center; gap: 4px;">
+        <span style="font-size: 0.76rem; color: #0369a1; font-weight: 900;">Gerakan:</span>
+        <select id="animSelector" class="anim-dropdown">
+          <option value="">Default</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Dinosaur Carousel Selector -->
+    <div class="selector-bar" id="dinoBar"></div>
+  </div>
+
+  <!-- Hidden File Input for Custom GLB -->
+  <input type="file" id="glbInput" accept=".glb,.gltf" style="display: none;" />
+
+  <!-- Toast -->
+  <div class="toast-popup" id="toast">Memuat dinosaurus...</div>
+
+  <!-- 1. MODAL MODE JURI (I2ASPO 2026) -->
+  <div class="modal-overlay" id="juryModal">
+    <div class="modal-box" style="max-width: 540px;">
+      <button class="modal-close-btn" onclick="closeModal('juryModal')">&times;</button>
+      <div class="modal-head">
+        <h2>🏆 Jurassia AR - I2ASPO 2026</h2>
+        <p>Inovasi Buku Cerita Bergambar Dinosaurus &amp; Visualisasi 3D WebAR via QR Code</p>
+      </div>
+
+      <!-- Informasi Tim & Institusi -->
+      <div class="jury-section" style="background: #f0fdf4; border-left-color: #22c55e;">
+        <h3 style="color: #15803d;">🏫 Tim Peneliti &amp; Institusi</h3>
+        <p style="font-weight: 800; color: #166534; margin-bottom: 4px;">
+          MTs Darul Qur'an Wahid Hasyim Yogyakarta
+        </p>
+        <p style="font-size: 0.82rem; color: #334155; line-height: 1.4;">
+          <b>Penyusun:</b> Nida Dusturiya (Ketua), Khalwa Ghina Annaja, Lutfiyana Afrokhu Khasani, Nuha Arwa Kamelia, Ummu Rosyidah, Kayyisa Elma Mazea As Sakhiy.
+        </p>
+        <p style="font-size: 0.8rem; color: #0284c7; margin-top: 4px; font-weight: 700;">
+          Ajang: Indonesian International Applied Science Project Olympiad (I2ASPO 2026)
+        </p>
+      </div>
+
+      <!-- Latar Belakang & Urgensi -->
+      <div class="jury-section">
+        <h3>💡 Latar Belakang &amp; Urgensi Masalah</h3>
+        <p>
+          Minat baca dan literasi sains anak usia 7–10 tahun kerap terhambat oleh buku teks konvensional 2D yang statis dan abstrak. Pada fase operasional konkret (Piaget), anak memerlukan visualisasi nyata yang dapat berinteraksi langsung. <b>Jurassia AR</b> mentransformasi buku cerita fisik menjadi wahana eksplorasi spasial 3D interaktif tanpa perlu instalasi aplikasi rumit.
+        </p>
+      </div>
+
+      <!-- Metodologi 4D -->
+      <div class="jury-section" style="background: #fefce8; border-left-color: #eab308;">
+        <h3 style="color: #a16207;">📐 Metode Penelitian &amp; Pengembangan (Model 4D)</h3>
+        <ul style="padding-left: 18px; font-size: 0.83rem; line-height: 1.45; color: #713f12;">
+          <li><b>Define:</b> Analisis kebutuhan kurikulum sains dan kendala kognitif visualisasi 2D pada anak usia 7-10 tahun.</li>
+          <li><b>Design:</b> Perancangan buku cerita bergambar, alur QR code, antarmuka anak ceria, dan pemilihan 6 dinosaurus representatif.</li>
+          <li><b>Develop:</b> Integrasi Google ARCore SLAM, optimasi 3D GLB (<7MB), perekaman narator anak asli (Piko &amp; Riri), serta implementasi PWA Offline Cache.</li>
+          <li><b>Disseminate:</b> Pengujian respon, retensi minat baca, dan pemahaman konsep anatomi purba.</li>
+        </ul>
+      </div>
+
+      <!-- Arsitektur Teknologi & Akselerasi Offline -->
+      <div class="jury-section" style="background: #f0f9ff; border-left-color: #0284c7;">
+        <h3 style="color: #0369a1;">⚙️ Arsitektur Teknologi &amp; Solusi Offline</h3>
+        <p style="margin-bottom: 6px;">
+          <span class="jury-tag">Zero-Install WebAR</span>
+          <span class="jury-tag">Google ARCore SLAM</span>
+          <span class="jury-tag">PWA Cache-First</span>
+          <span class="jury-tag">Full Offline-Ready</span>
+          <span class="jury-tag">Dual Kid Narrator</span>
+          <span class="jury-tag">60 FPS 3D Engine</span>
+        </p>
+        <p style="font-size: 0.83rem; line-height: 1.45; color: #1e293b;">
+          • <b>Surface SLAM &amp; Gyro Sensor Fusion:</b> Menangkap bidang lantai/meja nyata secara instan sehingga dinosaurus berdiri kokoh bebas pergeseran (<i>drift-free</i>).<br/>
+          • <b>Akselerasi Wi-Fi Lemah / Mode Offline:</b> Menggunakan <i>Service Worker Cache-First</i> (PWA). Setelah di-scan pertama kali, seluruh aset 3D dan audio narasi tersimpan di <code>CacheStorage</code> smartphone sehingga tetap dapat dibuka lancar kapan saja walau koneksi internet terputus.<br/>
+          • <b>Narator Anak Asli:</b> Suara <b>Piko</b> (👦 T-Rex, Mosasaurus, Archaeopteryx) dan <b>Riri</b> (👧 Triceratops, Apatosaurus, Thalassomedon) membawakan fakta unik dengan nada ceria.
+        </p>
+      </div>
+
+      <button class="btn-fun btn-jury" style="width: 100%; justify-content: center; padding: 12px;" onclick="closeModal('juryModal')">
+        Tutup Mode Juri
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. MODAL FAKTA SERU ANAK -->
+  <div class="modal-overlay" id="factsModal">
+    <div class="modal-box">
+      <button class="modal-close-btn" onclick="closeModal('factsModal')">&times;</button>
+      <div class="modal-head">
+        <h2 id="factsTitle">🦖 T-Rex</h2>
+        <p id="factsScientific">Tyrannosaurus rex - Sang Raja Dinosaurus</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+        <div style="background: #f0fdf4; border: 2px solid #86efac; padding: 10px; border-radius: 14px;">
+          <div style="font-size: 0.7rem; color: #15803d; font-weight: 800;">MAKANAN</div>
+          <div style="font-size: 0.9rem; font-weight: 900; color: #166534;" id="factsDiet">Daging (Karnivora)</div>
+        </div>
+        <div style="background: #eff6ff; border: 2px solid #93c5fd; padding: 10px; border-radius: 14px;">
+          <div style="font-size: 0.7rem; color: #1d4ed8; font-weight: 800;">UKURAN</div>
+          <div style="font-size: 0.9rem; font-weight: 900; color: #1e40af;" id="factsSize">12 Meter (Sebesar Bus!)</div>
+        </div>
+        <div style="background: #fefce8; border: 2px solid #fde047; padding: 10px; border-radius: 14px;">
+          <div style="font-size: 0.7rem; color: #a16207; font-weight: 800;">ZAMAN</div>
+          <div style="font-size: 0.9rem; font-weight: 900; color: #854d0e;" id="factsPeriod">Zaman Kapur</div>
+        </div>
+        <div style="background: #fdf2f8; border: 2px solid #f9a8d4; padding: 10px; border-radius: 14px;">
+          <div style="font-size: 0.7rem; color: #be185d; font-weight: 800;">STATUS</div>
+          <div style="font-size: 0.9rem; font-weight: 900; color: #9d174d;">Fosil Purba</div>
+        </div>
+      </div>
+
+      <div style="background: #e0f2fe; border: 2px solid #38bdf8; padding: 14px; border-radius: 16px; font-size: 0.92rem; line-height: 1.5; color: #0369a1; font-weight: 700; margin-bottom: 16px;" id="factsDesc">
+        Tahukah kamu? Gigi T-Rex sebesar pisang dan gigitannya mampu meremukkan mobil kecil!
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button class="btn-fun badge-speech" style="flex: 1; justify-content: center; padding: 10px;" onclick="speakCurrentDino()">
+          <span>🗣️</span> Fakta Unik
+        </button>
+        <button class="btn-fun badge-roar" style="flex: 1; justify-content: center; padding: 10px;" onclick="playCurrentRoar()">
+          <span>🔊</span> ROWR!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL KUIS INTERAKTIF ANAK -->
+  <div class="modal-overlay" id="quizModal">
+    <div class="modal-box" style="text-align: center;">
+      <button class="modal-close-btn" onclick="closeModal('quizModal')">&times;</button>
+      <div class="modal-head">
+        <h2>🎯 Kuis Tebak Dinosaurus!</h2>
+        <p>Ayo tebak dinosaurus bersama Piko dan Riri!</p>
+      </div>
+
+      <div class="quiz-question" id="quizQuestion">
+        Dinosaurus manakah yang memiliki 3 tanduk besar dan perisai leher?
+      </div>
+
+      <div class="quiz-options" id="quizOptions"></div>
+
+      <div id="quizFeedback" style="font-size: 1.05rem; font-weight: 900; min-height: 28px;"></div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL SCAN QR CODE -->
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-box" style="text-align: center;">
+      <button class="modal-close-btn" onclick="closeModal('qrModal')">&times;</button>
+      <div class="modal-head">
+        <h2>📱 Scan untuk Membuka AR di HP</h2>
+        <p>Arahkan kamera HP Android untuk membuka pengalaman AR langsung</p>
+      </div>
+
+      <div id="qrcodeBox"></div>
+      <p id="qrUrlText" style="font-size: 0.72rem; color: #0369a1; word-break: break-all; margin-top: 6px; font-weight: 800;"></p>
+
+      <p style="font-size: 0.8rem; color: #64748b; margin-top: 10px; font-weight: 700;">
+        💡 <b>Tips AR:</b> Pastikan HP Android Anda mendukung Google Play Services for AR (ARCore).
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ----------------------------------------------------
+    // DINOSAUR DATABASE
+    // ----------------------------------------------------
+    const DINOSAURS = [
+      {
+        id: "trex",
+        name: "T-Rex",
+        scientific: "Tyrannosaurus rex",
+        icon: "🦖",
+        file: "./jurassia_optimized_models/trex.glb",
+        sound: "./sounds/trex.mp3",
+        period: "Kapur Akhir (68-66 jt thn lalu)",
+        diet: "Karnivora (Pemakan Daging)",
+        size: "12 Meter (Sebesar Bus!)",
+        desc: "T-Rex adalah raja dinosaurus paling perkasa! Giginya sangat besar setajam pisau dan rahangnya sanggup menghancurkan tulang mangsanya.",
+        narratorName: "Piko",
+        narratorIcon: "👦",
+        narratorAudio: "./sounds/piko-trex.mp3"
+      },
+      {
+        id: "triceratops",
+        name: "Triceratops",
+        scientific: "Triceratops horridus",
+        icon: "🦏",
+        file: "./jurassia_optimized_models/triceratops.glb",
+        sound: "./sounds/triceratops.mp3",
+        period: "Kapur Akhir (68-66 jt thn lalu)",
+        diet: "Herbivora (Pemakan Tumbuhan)",
+        size: "9 Meter • 12 Ton",
+        desc: "Triceratops punya 3 tanduk kokoh di wajahnya dan perisai leher bertulang keras untuk menangkis serangan pemangsa!",
+        narratorName: "Riri",
+        narratorIcon: "👧",
+        narratorAudio: "./sounds/riri-triceratops.mp3"
+      },
+      {
+        id: "apatosaurus",
+        name: "Apatosaurus",
+        scientific: "Apatosaurus ajax",
+        icon: "🦕",
+        file: "./jurassia_optimized_models/apatosaurus.glb",
+        sound: "./sounds/apatosaurus.mp3",
+        period: "Jura Akhir (150 jt thn lalu)",
+        diet: "Herbivora (Pemakan Daun Tinggi)",
+        size: "22 Meter (Setinggi Gedung!)",
+        desc: "Apatosaurus si raksasa leher panjang! Ekornya bisa dicambukkan memecah kecepatan suara dan lehernya mampu meraih pucuk pohon tertinggi.",
+        narratorName: "Riri",
+        narratorIcon: "👧",
+        narratorAudio: "./sounds/riri-apatosaurus.mp3"
+      },
+      {
+        id: "mosasaurus",
+        name: "Mosasaurus",
+        scientific: "Mosasaurus hoffmannii",
+        icon: "🌊",
+        file: "./jurassia_optimized_models/mosasaurus.glb",
+        sound: "./sounds/mosasaurus.mp3",
+        period: "Kapur Akhir (82-66 jt thn lalu)",
+        diet: "Karnivora Laut (Penguasa Samudra)",
+        size: "15 Meter • 14 Ton",
+        desc: "Mosasaurus bukan dinosaurus darat, melainkan monster samudra purba dengan ekor dayung raksasa dan gigi tajam ganda!",
+        narratorName: "Piko",
+        narratorIcon: "👦",
+        narratorAudio: "./sounds/piko-mosasaurus.mp3"
+      },
+      {
+        id: "thalassomedon",
+        name: "Thalassomedon",
+        scientific: "Thalassomedon hanningtoni",
+        icon: "🦕🌊",
+        file: "./jurassia_optimized_models/thalassomedon.glb",
+        sound: "./sounds/thalassomedon.mp3",
+        period: "Kapur Akhir (95 jt thn lalu)",
+        diet: "Piscivora (Pemakan Ikan)",
+        size: "12 Meter (Leher 6 Meter!)",
+        desc: "Thalassomedon adalah reptil laut berleher 6 meter yang memiliki 4 sirip dayung besar dan leher setengah dari panjang tubuhnya!",
+        narratorName: "Riri",
+        narratorIcon: "👧",
+        narratorAudio: "./sounds/riri-thalassomedon.mp3"
+      },
+      {
+        id: "archaeopteryx",
+        name: "Archaeopteryx",
+        scientific: "Archaeopteryx lithographica",
+        icon: "🦅",
+        file: "./jurassia_optimized_models/archaeopteryx.glb",
+        sound: "./sounds/archaeopteryx.mp3",
+        period: "Jura Akhir (150 jt thn lalu)",
+        diet: "Karnivora Kecil / Serangga",
+        size: "0.5 Meter (Sebesar Burung Gagak)",
+        desc: "Archaeopteryx adalah dinosaurus unik berbulu sayap yang merupakan nenek moyang burung modern!",
+        narratorName: "Piko",
+        narratorIcon: "👦",
+        narratorAudio: "./sounds/piko-archaeopteryx.mp3"
+      }
+    ];
+
+    let currentDinoIdx = 0;
+
+    const viewer = document.getElementById('viewer');
+    const dinoBar = document.getElementById('dinoBar');
+    const animSelector = document.getElementById('animSelector');
+    const btnAutoRotate = document.getElementById('btnAutoRotate');
+    const btnResetView = document.getElementById('btnResetView');
+    const btnUpload = document.getElementById('btnUpload');
+    const glbInput = document.getElementById('glbInput');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingBubble = document.getElementById('loadingBubble');
+    const loadingSubtext = document.getElementById('loadingSubtext');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const narratorBadge = document.getElementById('narratorBadge');
+    const btnToggleBgm = document.getElementById('btnToggleBgm');
+    const bgmIcon = document.getElementById('bgmIcon');
+    const bgmText = document.getElementById('bgmText');
+
+    // ----------------------------------------------------
+    // BACKGROUND MUSIC (TV Time Instrumental)
+    // ----------------------------------------------------
+    const bgmAudio = new Audio('./sounds/bgm.mp3');
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.32;
+    let isBgmPlaying = false;
+
+    btnToggleBgm.addEventListener('click', () => {
+      toggleBgm();
+    });
+
+    function toggleBgm() {
+      if (isBgmPlaying) {
+        bgmAudio.pause();
+        isBgmPlaying = false;
+        btnToggleBgm.classList.remove('playing');
+        bgmIcon.textContent = '🎵';
+        bgmText.textContent = 'Musik: OFF';
+        showToast('Musik latar dimatikan 🎵');
+      } else {
+        bgmAudio.play().then(() => {
+          isBgmPlaying = true;
+          btnToggleBgm.classList.add('playing');
+          bgmIcon.textContent = '🎶';
+          bgmText.textContent = 'Musik: ON';
+          showToast('Musik latar TV Time dimainkan! 🎶');
+        }).catch(e => console.log('Autoplay blocked:', e));
+      }
+    }
+
+    // ----------------------------------------------------
+    // ROWR! AUDIO PLAYBACK
+    // ----------------------------------------------------
+    let currentRoarAudio = null;
+
+    function playCurrentRoar() {
+      const dino = DINOSAURS[currentDinoIdx];
+      if (currentRoarAudio) {
+        currentRoarAudio.pause();
+        currentRoarAudio.currentTime = 0;
+      }
+
+      if (dino.sound) {
+        currentRoarAudio = new Audio(dino.sound);
+        currentRoarAudio.play().then(() => {
+          showToast(`🔊 ROWR! ${dino.name} bersuara!`);
+        }).catch((err) => {
+          console.warn("Audio play blocked or missing:", err);
+          showToast(`🔊 ROWR! Suara ${dino.name} siap dimainkan!`);
+        });
+      } else {
+        showToast(`🔊 ROWR! ${dino.name} Meraung!`);
+      }
+    }
+
+    // ----------------------------------------------------
+    // REAL AUDIO NARRATORS (FAKTA UNIK): PIKO (👦) & RIRI (👧)
+    // ----------------------------------------------------
+    let currentNarratorAudio = null;
+
+    function speakCurrentDino() {
+      if (currentNarratorAudio) {
+        currentNarratorAudio.pause();
+        currentNarratorAudio.currentTime = 0;
+      }
+
+      const dino = DINOSAURS[currentDinoIdx];
+      if (dino.narratorAudio) {
+        currentNarratorAudio = new Audio(dino.narratorAudio);
+        currentNarratorAudio.play().then(() => {
+          showToast(`🗣️ ${dino.narratorName} (${dino.narratorIcon}): Fakta unik ${dino.name}!`);
+        }).catch(err => {
+          console.warn("Audio play error:", err);
+          showToast(`🗣️ ${dino.narratorName}: Fakta unik ${dino.name}!`);
+        });
+      } else {
+        showToast(`🗣️ Fakta unik ${dino.name} siap didengarkan!`);
+      }
+    }
+
+    // ----------------------------------------------------
+    // DINOSAUR CAROUSEL & 3D LOADING CONTROLLER
+    // ----------------------------------------------------
+    function renderSelector() {
+      dinoBar.innerHTML = '';
+      DINOSAURS.forEach((dino, idx) => {
+        const card = document.createElement('button');
+        card.className = `dino-card ${idx === currentDinoIdx ? 'active' : ''}`;
+        card.innerHTML = `<span>${dino.icon}</span> <span>${dino.name}</span>`;
+        card.onclick = () => selectDino(idx);
+        dinoBar.appendChild(card);
+      });
+    }
+
+    function startLoadingAnimation(dino) {
+      loadingOverlay.classList.remove('hide');
+      progressBarFill.style.width = '20%';
+
+      loadingBubble.textContent = `${dino.narratorName} ${dino.narratorIcon} sedang mengajak ${dino.name} bermain...`;
+      loadingSubtext.textContent = `Menyiapkan petualangan 3D AR... 20%`;
+    }
+
+    function stopLoadingAnimation() {
+      loadingOverlay.classList.add('hide');
+    }
+
+    function selectDino(idx) {
+      // Pause any running audios
+      if (currentNarratorAudio) {
+        currentNarratorAudio.pause();
+        currentNarratorAudio.currentTime = 0;
+      }
+      if (currentRoarAudio) {
+        currentRoarAudio.pause();
+        currentRoarAudio.currentTime = 0;
+      }
+
+      currentDinoIdx = idx;
+      const dino = DINOSAURS[idx];
+
+      // Update narrator badge
+      if (narratorBadge) {
+        narratorBadge.textContent = `${dino.narratorIcon} ${dino.narratorName}`;
+      }
+
+      // Check if this model is already loaded to avoid redundant reloads
+      const currentSrc = viewer.getAttribute('src');
+      if (currentSrc !== dino.file) {
+        startLoadingAnimation(dino);
+        viewer.src = dino.file;
+        viewer.alt = `Model 3D ${dino.name}`;
+      }
+
+      document.querySelectorAll('.dino-card').forEach((c, i) => {
+        c.classList.toggle('active', i === idx);
+      });
+
+      updateFactsModal(dino);
+
+      const url = new URL(window.location);
+      url.searchParams.set('dino', dino.id);
+      window.history.replaceState({}, '', url);
+    }
+
+    function updateFactsModal(dino) {
+      document.getElementById('factsTitle').textContent = `${dino.icon} ${dino.name}`;
+      document.getElementById('factsScientific').textContent = dino.scientific;
+      document.getElementById('factsDiet').textContent = dino.diet;
+      document.getElementById('factsSize').textContent = dino.size;
+      document.getElementById('factsPeriod').textContent = dino.period;
+      document.getElementById('factsDesc').textContent = dino.desc;
+    }
+
+    // Model Progress & Load handlers
+    viewer.addEventListener('progress', (e) => {
+      const pct = Math.round(e.detail.totalProgress * 100);
+      progressBarFill.style.width = `${pct}%`;
+      loadingSubtext.textContent = `Mengunduh 3D ${DINOSAURS[currentDinoIdx].name}: ${pct}%`;
+    });
+
+    viewer.addEventListener('load', () => {
+      progressBarFill.style.width = '100%';
+      loadingSubtext.textContent = `Selesai! 100%`;
+      setTimeout(() => {
+        stopLoadingAnimation();
+      }, 200);
+
+      // Lazy pre-cache remaining assets in background only after active model is rendered
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        setTimeout(() => {
+          navigator.serviceWorker.controller.postMessage({ type: 'START_IDLE_PRECACHE' });
+        }, 1500);
+      }
+
+      animSelector.innerHTML = '<option value="">Default</option>';
+      const anims = viewer.availableAnimations || [];
+      if (anims.length > 0) {
+        anims.forEach(anim => {
+          const opt = document.createElement('option');
+          opt.value = anim;
+          opt.textContent = anim;
+          animSelector.appendChild(opt);
+        });
+        viewer.animationName = anims[0];
+        animSelector.value = anims[0];
+        viewer.play();
+      }
+      showToast(`${DINOSAURS[currentDinoIdx].name} Siap Tampil!`);
+    });
+
+    viewer.addEventListener('error', (e) => {
+      stopLoadingAnimation();
+      const dino = DINOSAURS[currentDinoIdx];
+      showToast(`Model ${dino.name} sedang disiapkan.`);
+    });
+
+    animSelector.addEventListener('change', (e) => {
+      if (e.target.value) {
+        viewer.animationName = e.target.value;
+        viewer.play();
+      } else {
+        viewer.pause();
+      }
+    });
+
+    // Auto Rotate
+    btnAutoRotate.addEventListener('click', () => {
+      if (viewer.hasAttribute('auto-rotate')) {
+        viewer.removeAttribute('auto-rotate');
+        btnAutoRotate.classList.remove('active');
+      } else {
+        viewer.setAttribute('auto-rotate', '');
+        btnAutoRotate.classList.add('active');
+      }
+    });
+
+    // Reset View
+    btnResetView.addEventListener('click', () => {
+      viewer.cameraOrbit = 'auto auto auto';
+      viewer.cameraTarget = 'auto auto auto';
+      viewer.fieldOfView = 'auto';
+    });
+
+    // Action Bar Event Listeners
+    document.getElementById('btnRoar').addEventListener('click', playCurrentRoar);
+    document.getElementById('btnSpeech').addEventListener('click', speakCurrentDino);
+    document.getElementById('btnFacts').addEventListener('click', () => openModal('factsModal'));
+    document.getElementById('btnJury').addEventListener('click', () => openModal('juryModal'));
+
+    // File Upload (Drag & Drop or Picker)
+    btnUpload.addEventListener('click', () => glbInput.click());
+    glbInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const name = file.name.replace(/\.[^/.]+$/, "");
+
+      DINOSAURS.push({
+        id: "custom_" + Date.now(),
+        name: name,
+        scientific: "Model 3D Pilihan",
+        icon: "✨",
+        file: url,
+        sound: "./sounds/trex.mp3",
+        period: "Kustom",
+        diet: "Bebas",
+        size: `${(file.size / (1024*1024)).toFixed(1)} MB`,
+        desc: `Model ${name} dimasukkan langsung dari komputer untuk pengujian AR.`
+      });
+      renderSelector();
+      selectDino(DINOSAURS.length - 1);
+      showToast(`Model ${name} berhasil dimuat!`);
+    });
+
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const file = e.dataTransfer.files[0];
+        if (file.name.toLowerCase().endsWith('.glb')) {
+          glbInput.files = e.dataTransfer.files;
+          glbInput.dispatchEvent(new Event('change'));
+        }
+      }
+    });
+
+    // ----------------------------------------------------
+    // INTERACTIVE QUIZ MINI-GAME WITH YAYY SOUND EFFECT
+    // ----------------------------------------------------
+    const yayyAudio = new Audio('./sounds/yayy.mp3');
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: "Siapakah sang raja dinosaurus pemakan daging yang paling perkasa?",
+        options: ["Apatosaurus", "T-Rex", "Triceratops"],
+        ans: 1,
+        dinoId: "trex"
+      },
+      {
+        q: "Dinosaurus manakah yang memiliki 3 tanduk besar dan perisai leher bertulang?",
+        options: ["Triceratops", "Mosasaurus", "Archaeopteryx"],
+        ans: 0,
+        dinoId: "triceratops"
+      },
+      {
+        q: "Dinosaurus berleher super panjang yang tingginya mencapai pucuk pohon adalah...",
+        options: ["T-Rex", "Apatosaurus", "Thalassomedon"],
+        ans: 1,
+        dinoId: "apatosaurus"
+      },
+      {
+        q: "Monster samudra purba pemakan hiu yang jago berenang di laut dalam adalah...",
+        options: ["Triceratops", "Mosasaurus", "Apatosaurus"],
+        ans: 1,
+        dinoId: "mosasaurus"
+      },
+      {
+        q: "Reptil laut berleher panjang yang memiliki 4 sirip dayung seperti naga air adalah...",
+        options: ["Thalassomedon", "Archaeopteryx", "T-Rex"],
+        ans: 0,
+        dinoId: "thalassomedon"
+      },
+      {
+        q: "Dinosaurus kecil bersayap yang merupakan nenek moyang burung modern adalah...",
+        options: ["Archaeopteryx", "Mosasaurus", "Triceratops"],
+        ans: 0,
+        dinoId: "archaeopteryx"
+      }
+    ];
+
+    let quizIdx = 0;
+    document.getElementById('btnQuiz').addEventListener('click', () => {
+      loadQuizQuestion(Math.floor(Math.random() * QUIZ_QUESTIONS.length));
+      openModal('quizModal');
+    });
+
+    function loadQuizQuestion(idx) {
+      quizIdx = idx;
+      const q = QUIZ_QUESTIONS[idx];
+      document.getElementById('quizQuestion').textContent = q.q;
+      const optsEl = document.getElementById('quizOptions');
+      optsEl.innerHTML = '';
+      document.getElementById('quizFeedback').textContent = '';
+
+      q.options.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'quiz-btn';
+        b.innerHTML = `<span>🔹</span> <span>${opt}</span>`;
+        b.onclick = (e) => answerQuiz(i, e);
+        optsEl.appendChild(b);
+      });
+    }
+
+    function answerQuiz(chosenIdx, e) {
+      const q = QUIZ_QUESTIONS[quizIdx];
+      const buttons = document.querySelectorAll('.quiz-btn');
+      const feedback = document.getElementById('quizFeedback');
+
+      if (chosenIdx === q.ans) {
+        // Play Yayyy Sound Effect!
+        yayyAudio.currentTime = 0;
+        yayyAudio.play().catch(err => console.log(err));
+
+        // Multiple bursts of particles!
+        if (e && e.clientX) {
+          spawnBurstParticles(e.clientX, e.clientY);
+          setTimeout(() => spawnBurstParticles(e.clientX + 30, e.clientY - 20), 150);
+          setTimeout(() => spawnBurstParticles(e.clientX - 30, e.clientY - 20), 300);
+        }
+
+        buttons[chosenIdx].classList.add('correct');
+        feedback.innerHTML = `<span style="color: #16a34a;">🎉 YAYYY! Jawabanmu Benar! 🌟</span>`;
+        setTimeout(() => {
+          const targetIdx = DINOSAURS.findIndex(d => d.id === q.dinoId);
+          if (targetIdx !== -1) selectDino(targetIdx);
+          playCurrentRoar();
+          closeModal('quizModal');
+        }, 1500);
+      } else {
+        buttons[chosenIdx].classList.add('wrong');
+        feedback.innerHTML = `<span style="color: #ef4444;">Ayo coba lagi, kamu pasti bisa!</span>`;
+      }
+    }
+
+    // ----------------------------------------------------
+    // BURSTING SPARKLE / TOUCH PARTICLES SYSTEM
+    // ----------------------------------------------------
+    const EMOJIS = ['✨', '⭐', '🎈', '💖', '🌟', '🦕', '🦖', '🎉'];
+    const CANDY_COLORS = ['#f43f5e', '#facc15', '#38bdf8', '#22c55e', '#a855f7', '#fb923c'];
+
+    function spawnBurstParticles(x, y) {
+      const count = 9;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'sparkle-particle';
+        const isEmoji = Math.random() > 0.45;
+        if (isEmoji) {
+          p.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+          p.style.fontSize = `${Math.floor(Math.random() * 8 + 14)}px`;
+        } else {
+          const sz = Math.floor(Math.random() * 7 + 6);
+          p.style.width = `${sz}px`;
+          p.style.height = `${sz}px`;
+          p.style.borderRadius = '50%';
+          p.style.background = CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)];
+        }
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.random() * 55 + 25;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 15;
+
+        p.style.setProperty('--dx', `${dx}px`);
+        p.style.setProperty('--dy', `${dy}px`);
+
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 680);
+      }
+    }
+
+    // Global click listener for particles on any interactive element
+    window.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('button, .dino-card, .action-badge, .control-chip, .modal-close-btn, .brand-badge');
+      if (target) {
+        spawnBurstParticles(e.clientX, e.clientY);
+      }
+    });
+
+    // ----------------------------------------------------
+    // QR CODE MODAL FOR MOBILE SCANNING
+    // ----------------------------------------------------
+    let qrMaker = null;
+    document.getElementById('btnQR').addEventListener('click', () => {
+      const url = window.location.href;
+      document.getElementById('qrUrlText').textContent = url;
+      const box = document.getElementById('qrcodeBox');
+      box.innerHTML = '';
+      qrMaker = new QRCode(box, {
+        text: url,
+        width: 180,
+        height: 180,
+        colorDark: "#0369a1",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      openModal('qrModal');
+    });
+
+    // Modal Helpers
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // Toast
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // Service Worker Registration (Akselerasi Wi-Fi Lemah & Offline PWA)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then((reg) => {
+            console.log('[Jurassia AR] Service Worker terpasang aktif (PWA Ready):', reg.scope);
+          })
+          .catch((err) => {
+            console.warn('[Jurassia AR] Gagal registrasi Service Worker:', err);
+          });
+      });
+    }
+
+    // Network Status Indicators
+    window.addEventListener('online', () => {
+      showToast('🌐 Terhubung kembali ke internet!');
+    });
+    window.addEventListener('offline', () => {
+      showToast('📴 Mode Offline aktif: Semua 3D & Suara tetap lancar!');
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSelector();
+      const params = new URLSearchParams(window.location.search);
+      const dinoParam = params.get('dino');
+      if (dinoParam) {
+        const found = DINOSAURS.findIndex(d => d.id.toLowerCase() === dinoParam.toLowerCase());
+        if (found !== -1) {
+          selectDino(found);
+          return;
+        }
+      }
+      selectDino(0);
+    });
+  </script>
+</body>
+</html>

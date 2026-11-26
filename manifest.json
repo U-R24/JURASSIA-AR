@@ -1,0 +1,19 @@
+{
+  "name": "JURASSIA AR - Petualangan Dinosaurus Anak",
+  "short_name": "Jurassia AR",
+  "description": "Pengalaman Belajar Dinosaurus Interaktif Berbasis WebAR dan 3D Mapping untuk Anak",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#38bdf8",
+  "theme_color": "#38bdf8",
+  "icons": [
+    {
+      "src": "./dino-loading.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["education", "kids", "entertainment"]
+}
