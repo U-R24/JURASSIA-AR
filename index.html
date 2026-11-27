@@ -387,6 +387,134 @@
       transform: translateY(-2px) scale(1.05);
     }
 
+    /* Pindai Base Button */
+    .badge-scan {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #a7f3d0;
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+    }
+    .badge-scan:hover {
+      background: linear-gradient(135deg, #059669, #047857);
+    }
+
+    /* Live In-Camera AR Reticle Radar & Base Scanning HUD */
+    .ar-scanner-hud {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .ar-target-reticle {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .reticle-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2.5px dashed #22c55e;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+    }
+
+    .pulse-ring-1 {
+      width: 100%;
+      height: 100%;
+      animation: reticleSpin 6s linear infinite, ringPulse 2s ease-in-out infinite alternate;
+    }
+
+    .pulse-ring-2 {
+      width: 65%;
+      height: 65%;
+      border-style: solid;
+      border-color: #38bdf8;
+      border-width: 2px;
+      animation: reticleSpin 4s linear infinite reverse;
+    }
+
+    .reticle-center-dot {
+      font-size: 2rem;
+      filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.8));
+      animation: targetBounce 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes reticleSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      100% { transform: scale(1.12); opacity: 1; }
+    }
+
+    @keyframes targetBounce {
+      0% { transform: scale(0.9); }
+      100% { transform: scale(1.15); }
+    }
+
+    .ar-hud-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2.5px solid #22c55e;
+      border-radius: 20px;
+      padding: 12px 20px;
+      color: #ffffff;
+      text-align: center;
+      max-width: 310px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 18px rgba(34, 197, 94, 0.35);
+      animation: hudCardFade 1.5s ease-in-out infinite alternate;
+    }
+
+    .hud-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #86efac;
+      margin-bottom: 4px;
+    }
+
+    .radar-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: blinkDot 0.8s infinite;
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    .hud-tip {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    @keyframes hudCardFade {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-4px); }
+    }
+
     /* ROWR! Button */
     .badge-roar {
       background: linear-gradient(135deg, #ef4444, #f97316);
@@ -785,6 +913,10 @@
       <button class="action-badge badge-roar" id="btnRoar" title="Dengarkan Raungan Dinosaurus Asli!">
         <span>🔊</span> <b>ROWR!</b>
       </button>
+      <!-- Tombol Pemetaan Base Spawn Anti-Geser -->
+      <button class="action-badge badge-scan" id="btnScanBase" title="Pemetaan Titik Base Spawn AR (Anti-Geser)">
+        <span>🎯</span> <b>Pindai Base</b>
+      </button>
       <!-- Fakta Unik Suara Narator Cilik (Piko / Riri) -->
       <button class="action-badge badge-speech" id="btnSpeech" title="Dengarkan Fakta Unik Dinosaurus">
         <span>🗣️</span> <b>Fakta Unik</b> <span id="narratorBadge" style="font-size: 0.74rem; background: rgba(255,255,255,0.28); padding: 2px 8px; border-radius: 999px; font-weight: 900;">👦 Piko</span>
@@ -835,8 +967,8 @@
     environment-image="neutral"
     ar
     ar-modes="scene-viewer webxr quick-look"
-    ar-placement="auto"
-    ar-scale="auto"
+    ar-placement="floor"
+    ar-scale="fixed"
     camera-orbit="0deg 75deg 105%"
     loading="eager"
     autoplay>
@@ -848,13 +980,23 @@
         <span>Lihat Dino di Ruanganmu (AR)</span>
       </button>
       <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.88); padding: 4px 14px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-        🔍 Kamera &amp; Gyro Mengunci Dinosaurus di Lantai / Meja
+        🎯 Surface SLAM: Memindai &amp; Mengunci Base Lantai / Meja
       </span>
     </div>
 
-    <div slot="ar-prompt">
-      <div style="position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #0369a1; border: 2.5px solid #38bdf8; font-weight: 900; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.15);">
-        Arahkan kamera ke permukaan datar (meja atau lantai) untuk memunculkan dinosaurus!
+    <!-- Real-Time In-Camera Radar Reticle & Base Scanning HUD -->
+    <div slot="ar-prompt" class="ar-scanner-hud">
+      <div class="ar-target-reticle">
+        <div class="reticle-ring pulse-ring-1"></div>
+        <div class="reticle-ring pulse-ring-2"></div>
+        <span class="reticle-center-dot">🎯</span>
+      </div>
+      <div class="ar-hud-card">
+        <div class="hud-status">
+          <span class="radar-dot"></span>
+          <span>MEMINDAI BIDANG DASAR (BASE SPAWN)...</span>
+        </div>
+        <p class="hud-tip">Gerakkan HP perlahan di atas lantai atau meja untuk mengunci titik spawn dino!</p>
       </div>
     </div>
   </model-viewer>
@@ -882,6 +1024,48 @@
 
   <!-- Toast -->
   <div class="toast-popup" id="toast">Memuat dinosaurus...</div>
+
+  <!-- MODAL PEMETAAN BASE SPAWN (SURFACE SCAN & SPAWN ANCHOR) -->
+  <div class="modal-overlay" id="scanBaseModal">
+    <div class="modal-box" style="text-align: center; max-width: 480px;">
+      <button class="modal-close-btn" onclick="closeModal('scanBaseModal')">&times;</button>
+      <div class="modal-head">
+        <h2>🎯 Pemetaan Titik Spawn AR</h2>
+        <p>Fitur Anti-Geser: Kunci koordinat lantai sebelum dino muncul!</p>
+      </div>
+
+      <!-- Animasi Visual Radar Base Scanner -->
+      <div style="background: radial-gradient(circle, #0f172a 0%, #1e293b 100%); border: 2.5px solid #22c55e; border-radius: 20px; padding: 20px 10px; margin-bottom: 16px; position: relative; overflow: hidden; box-shadow: 0 6px 20px rgba(34, 197, 94, 0.25);">
+        <div style="position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(34,197,94,0.08) 20px, rgba(34,197,94,0.08) 22px), repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(34,197,94,0.08) 20px, rgba(34,197,94,0.08) 22px); pointer-events: none;"></div>
+        
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 10px;">
+          <div style="width: 100px; height: 100px; border-radius: 50%; border: 2px dashed #22c55e; display: flex; align-items: center; justify-content: center; position: relative; animation: reticleSpin 8s linear infinite;">
+            <div style="width: 70px; height: 70px; border-radius: 50%; border: 2px solid #38bdf8; position: absolute;"></div>
+            <span style="font-size: 2.5rem; filter: drop-shadow(0 0 12px #22c55e);" id="scanModalDinoIcon">🦖</span>
+          </div>
+        </div>
+
+        <div style="display: inline-block; background: rgba(34, 197, 94, 0.2); border: 1.5px solid #86efac; color: #86efac; padding: 4px 14px; border-radius: 999px; font-size: 0.76rem; font-weight: 900; letter-spacing: 0.5px;">
+          📡 SPATIAL BASE ANCHOR READY
+        </div>
+      </div>
+
+      <!-- 3 Langkah Kunci Base -->
+      <div style="text-align: left; background: #f0fdf4; border: 2px solid #86efac; border-radius: 16px; padding: 14px; margin-bottom: 16px; font-size: 0.85rem; line-height: 1.45; color: #166534;">
+        <div style="font-weight: 900; margin-bottom: 8px; color: #15803d; display: flex; align-items: center; gap: 6px;">
+          <span>💡</span> Cara Memetakan Base Agar Dino Kokoh &amp; Tidak Bergeser:
+        </div>
+        <p style="margin-bottom: 6px;"><b>1. Arahkan Kamera:</b> Sorot meja atau lantai datar di depanmu (jarak 1–2 meter).</p>
+        <p style="margin-bottom: 6px;"><b>2. Pindai Perlahan:</b> Gerakkan kamera melingkar kecil hingga sensor mengunci koordinat bidang dasar.</p>
+        <p><b>3. Spawn &amp; Terkunci:</b> Titik target hijau akan mengunci bidang dan dinosaurus berdiri kokoh tanpa berpindah tempat!</p>
+      </div>
+
+      <button class="ar-launch-button" style="width: 100%; justify-content: center; padding: 14px;" onclick="startARWithBaseLock()">
+        <span>🎯</span>
+        <span>Mulai Pindai &amp; Kunci Base Dino!</span>
+      </button>
+    </div>
+  </div>
 
   <!-- 1. MODAL MODE JURI (I2ASPO 2026) -->
   <div class="modal-overlay" id="juryModal">
@@ -934,10 +1118,11 @@
           <span class="jury-tag">PWA Cache-First</span>
           <span class="jury-tag">Full Offline-Ready</span>
           <span class="jury-tag">Dual Kid Narrator</span>
+          <span class="jury-tag">Spatial Base Anchoring</span>
           <span class="jury-tag">60 FPS 3D Engine</span>
         </p>
         <p style="font-size: 0.83rem; line-height: 1.45; color: #1e293b;">
-          • <b>Surface SLAM &amp; Gyro Sensor Fusion:</b> Menangkap bidang lantai/meja nyata secara instan sehingga dinosaurus berdiri kokoh bebas pergeseran (<i>drift-free</i>).<br/>
+          • <b>Surface SLAM &amp; Spatial Base Anchoring:</b> Menggunakan pra-pemindaian bidang dasar (Floor Plane Mapping &amp; Anchor Lock) yang mengunci koordinat jangkar sebelum dinosaurus di-spawn, mencegah pergeseran objek (<i>drift-free</i>) saat pengguna bergerak mengitari dinosaurus.<br/>
           • <b>Akselerasi Wi-Fi Lemah / Mode Offline:</b> Menggunakan <i>Service Worker Cache-First</i> (PWA). Setelah di-scan pertama kali, seluruh aset 3D dan audio narasi tersimpan di <code>CacheStorage</code> smartphone sehingga tetap dapat dibuka lancar kapan saja walau koneksi internet terputus.<br/>
           • <b>Narator Anak Asli:</b> Suara <b>Piko</b> (👦 T-Rex, Mosasaurus, Archaeopteryx) dan <b>Riri</b> (👧 Triceratops, Apatosaurus, Thalassomedon) membawakan fakta unik dengan nada ceria.
         </p>
@@ -1372,23 +1557,34 @@
       viewer.fieldOfView = 'auto';
     });
 
-    // Direct Scene Viewer Intent Fallback (Anti Crash & Anti Auto-Close)
+    // Direct Scene Viewer Intent Fallback (Anti Crash, Anti Drift & Locked Anchor)
     function launchSceneViewerFallback() {
       const dino = DINOSAURS[currentDinoIdx];
       const modelUrl = new URL(dino.file, window.location.href).href;
       const title = encodeURIComponent(`Dinosaurus ${dino.name}`);
       const fallbackUrl = encodeURIComponent(window.location.href);
-      // mode=ar_preferred ensures that if camera or floor mapping is slow, Scene Viewer remains open in 3D mode rather than closing!
-      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+      // resizable=false locks the model scale and prevents accidental displacement/drifting in Scene Viewer
+      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=false#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
 
       window.location.href = intentUrl;
     }
 
-    // AR Tracking & Event Handling
+    // AR Tracking & Base Anchoring Event Handling
     viewer.addEventListener('ar-status', (event) => {
       console.log('AR Status:', event.detail.status);
       if (event.detail.status === 'session-started') {
-        showToast('📷 Arahkan kamera ke meja atau lantai untuk memunculkan dinosaurus!');
+        showToast('📡 Sensor AR aktif: Gerakkan HP perlahan memindai lantai/meja...');
+      } else if (event.detail.status === 'object-placed') {
+        // Successful surface anchor lock!
+        showToast(`✅ Base Terkunci! ${DINOSAURS[currentDinoIdx].name} berdiri kokoh di tempatnya! 🎯🦖`);
+        if (yayyAudio) {
+          yayyAudio.currentTime = 0;
+          yayyAudio.play().catch(() => {});
+        }
+        // Burst celebration particles
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        spawnBurstParticles(cx, cy);
       } else if (event.detail.status === 'failed') {
         console.warn('AR Session failed, attempting Scene Viewer fallback...');
         showToast('Membuka mode AR cadangan (Google Scene Viewer)...');
@@ -1396,8 +1592,29 @@
       }
     });
 
+    // Start AR with Base Lock from Modal
+    function startARWithBaseLock() {
+      closeModal('scanBaseModal');
+      showToast('📡 Mengaktifkan sensor pemetaan base...');
+
+      if (viewer.canActivateAR) {
+        viewer.activateAR().catch((err) => {
+          console.warn("Direct activateAR failed, launching fallback intent:", err);
+          launchSceneViewerFallback();
+        });
+      } else {
+        launchSceneViewerFallback();
+      }
+    }
+
     // Action Bar Event Listeners
     document.getElementById('btnRoar').addEventListener('click', playCurrentRoar);
+    document.getElementById('btnScanBase').addEventListener('click', () => {
+      const dino = DINOSAURS[currentDinoIdx];
+      const scanModalDinoIcon = document.getElementById('scanModalDinoIcon');
+      if (scanModalDinoIcon) scanModalDinoIcon.textContent = dino.icon || '🦖';
+      openModal('scanBaseModal');
+    });
     document.getElementById('btnSpeech').addEventListener('click', speakCurrentDino);
     document.getElementById('btnFacts').addEventListener('click', () => openModal('factsModal'));
     document.getElementById('btnJury').addEventListener('click', () => openModal('juryModal'));

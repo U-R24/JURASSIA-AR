@@ -10,3 +10,6 @@ Thumbs.db
 Rampaging T-Rex.glb
 
 trex-3D-github/
+
+# Local backup directory
+backup_before_spawn_scan/
