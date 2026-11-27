@@ -966,22 +966,21 @@
     exposure="1.1"
     environment-image="neutral"
     ar
-    ar-modes="webxr scene-viewer quick-look"
+    ar-modes="scene-viewer webxr quick-look"
     ar-placement="floor"
     ar-scale="auto"
-    scale="0.25 0.25 0.25"
     camera-orbit="0deg 75deg 105%"
     loading="eager"
     autoplay>
 
     <!-- AR Launch Button -->
-    <div slot="ar-button" class="ar-button-container">
-      <button class="ar-launch-button" id="btnLaunchAR">
+    <div class="ar-button-container">
+      <button slot="ar-button" class="ar-launch-button" id="btnLaunchAR">
         <span>📷</span>
         <span>Lihat Dino di Ruanganmu (AR)</span>
       </button>
       <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.88); padding: 4px 14px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-        🎯 Surface SLAM: Pindai Area &amp; Kunci Base Dino
+        🎯 Surface SLAM: Pindai Lantai &amp; Kunci Base Dino
       </span>
     </div>
 
@@ -1228,7 +1227,6 @@
         icon: "🦖",
         file: "./jurassia_optimized_models/trex.glb",
         sound: "./sounds/trex.mp3",
-        scale: "0.25 0.25 0.25",
         period: "Kapur Akhir (68-66 jt thn lalu)",
         diet: "Karnivora (Pemakan Daging)",
         size: "12 Meter (Sebesar Bus!)",
@@ -1244,7 +1242,6 @@
         icon: "🦏",
         file: "./jurassia_optimized_models/triceratops.glb",
         sound: "./sounds/triceratops.mp3",
-        scale: "1 1 1",
         period: "Kapur Akhir (68-66 jt thn lalu)",
         diet: "Herbivora (Pemakan Tumbuhan)",
         size: "9 Meter • 12 Ton",
@@ -1260,7 +1257,6 @@
         icon: "🦕",
         file: "./jurassia_optimized_models/apatosaurus.glb",
         sound: "./sounds/apatosaurus.mp3",
-        scale: "1 1 1",
         period: "Jura Akhir (150 jt thn lalu)",
         diet: "Herbivora (Pemakan Daun Tinggi)",
         size: "22 Meter (Setinggi Gedung!)",
@@ -1276,7 +1272,6 @@
         icon: "🌊",
         file: "./jurassia_optimized_models/mosasaurus.glb",
         sound: "./sounds/mosasaurus.mp3",
-        scale: "0.035 0.035 0.035",
         period: "Kapur Akhir (82-66 jt thn lalu)",
         diet: "Karnivora Laut (Penguasa Samudra)",
         size: "15 Meter • 14 Ton",
@@ -1292,7 +1287,6 @@
         icon: "🦕🌊",
         file: "./jurassia_optimized_models/thalassomedon.glb",
         sound: "./sounds/thalassomedon.mp3",
-        scale: "1 1 1",
         period: "Kapur Akhir (95 jt thn lalu)",
         diet: "Piscivora (Pemakan Ikan)",
         size: "12 Meter (Leher 6 Meter!)",
@@ -1308,7 +1302,6 @@
         icon: "🦅",
         file: "./jurassia_optimized_models/archaeopteryx.glb",
         sound: "./sounds/archaeopteryx.mp3",
-        scale: "1 1 1",
         period: "Jura Akhir (150 jt thn lalu)",
         diet: "Karnivora Kecil / Serangga",
         size: "0.5 Meter (Sebesar Burung Gagak)",
@@ -1461,9 +1454,6 @@
       currentDinoIdx = idx;
       const dino = DINOSAURS[idx];
 
-      // Dynamically apply scale for AR and 3D canvas
-      viewer.scale = dino.scale || '1 1 1';
-
       // Update narrator badge
       if (narratorBadge) {
         narratorBadge.textContent = `${dino.narratorIcon} ${dino.narratorName}`;
@@ -1473,6 +1463,7 @@
       const currentSrc = viewer.getAttribute('src');
       if (currentSrc !== dino.file) {
         startLoadingAnimation(dino);
+        viewer.setAttribute('src', dino.file);
         viewer.src = dino.file;
         viewer.alt = `Model 3D ${dino.name}`;
       }
@@ -1568,14 +1559,15 @@
       viewer.fieldOfView = 'auto';
     });
 
-    // Direct Scene Viewer Intent Fallback (Anti Crash, Auto Floor Fit & Smooth Pinch Resize)
+    // Direct Scene Viewer Intent Fallback (Instant AR Camera, Auto Floor Fit & Smooth Pinch Resize)
     function launchSceneViewerFallback() {
       const dino = DINOSAURS[currentDinoIdx];
       const modelUrl = new URL(dino.file, window.location.href).href;
       const title = encodeURIComponent(`Dinosaurus ${dino.name}`);
       const fallbackUrl = encodeURIComponent(window.location.href);
+      // mode=ar_only forces Scene Viewer to immediately open the camera with ARCore surface scanning!
       // resizable=true ensures Scene Viewer automatically sizes the model to fit on floors and enables user pinch-zoom
-      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true&enable_vertical_placement=false#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_only&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
 
       window.location.href = intentUrl;
     }
@@ -1598,7 +1590,7 @@
         spawnBurstParticles(cx, cy);
       } else if (event.detail.status === 'failed') {
         console.warn('AR Session failed, attempting Scene Viewer fallback...');
-        showToast('Membuka mode AR cadangan (Google Scene Viewer)...');
+        showToast('Membuka mode AR kamera...');
         launchSceneViewerFallback();
       }
     });
@@ -1616,41 +1608,13 @@
     // Start AR with Base Lock from Modal
     function startARWithBaseLock() {
       closeModal('scanBaseModal');
-
-      // Check if mobile device
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (!isMobile && !viewer.canActivateAR) {
-        showToast('📱 Mode AR memerlukan HP ber-kamera. Scan QR Code ini di HP-mu!');
-        document.getElementById('btnQR').click();
-        return;
-      }
-
-      showToast('📡 Sensor AR aktif: Gerakkan HP perlahan memindai lantai/meja...');
-
-      if (viewer.canActivateAR) {
-        viewer.activateAR().catch((err) => {
-          console.warn("Direct activateAR failed, launching fallback intent:", err);
-          launchSceneViewerFallback();
-        });
-      } else {
-        launchSceneViewerFallback();
-      }
+      showToast('📡 Mengaktifkan sensor pemindai area lantai...');
+      launchSceneViewerFallback();
     }
 
     // Action Bar Event Listeners
     document.getElementById('btnRoar').addEventListener('click', playCurrentRoar);
     document.getElementById('btnScanBase').addEventListener('click', openScanBaseModal);
-
-    // Intercept main AR launch button so Scan Area guide is always shown first!
-    const btnLaunchAR = document.getElementById('btnLaunchAR');
-    if (btnLaunchAR) {
-      btnLaunchAR.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        openScanBaseModal();
-      }, true);
-    }
     document.getElementById('btnSpeech').addEventListener('click', speakCurrentDino);
     document.getElementById('btnFacts').addEventListener('click', () => openModal('factsModal'));
     document.getElementById('btnJury').addEventListener('click', () => openModal('juryModal'));
