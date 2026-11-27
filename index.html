@@ -54,16 +54,25 @@
       position: relative;
     }
 
-    /* Top Navigation Bar */
-    header {
+    /* Unified Top Navigation Wrapper (Zero Overlap Guaranteed on All Phones & PC) */
+    .top-nav-wrapper {
       position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 10px;
+      left: 10px;
+      right: 10px;
       z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      width: 100%;
       pointer-events: none;
     }
 
@@ -71,13 +80,14 @@
       pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       background: var(--card-bg);
       backdrop-filter: blur(14px);
-      padding: 8px 18px;
+      padding: 6px 14px;
       border-radius: 999px;
-      border: 3px solid #facc15;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15), 0 0 15px rgba(250, 204, 21, 0.4);
+      border: 2.5px solid #facc15;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12), 0 0 10px rgba(250, 204, 21, 0.3);
+      white-space: nowrap;
     }
 
     .brand-badge .icon {
@@ -309,33 +319,32 @@
       50% { transform: scale(1.05); box-shadow: 0 12px 35px rgba(22, 163, 74, 0.6); }
     }
 
-    /* Floating Play Bar */
+    /* Action Badges Bar (Always Flows Cleanly Under Header) */
     .interactive-play-bar {
-      position: absolute;
-      top: 72px;
-      left: 12px;
-      right: 12px;
+      pointer-events: auto;
       display: flex;
       justify-content: center;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      z-index: 20;
+      gap: 6px;
+      width: 100%;
     }
 
     .action-badge {
       background: #ffffff;
-      border: 2.5px solid #38bdf8;
+      border: 2px solid #38bdf8;
       color: #0369a1;
-      padding: 8px 16px;
+      padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 900;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 6px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      gap: 5px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.08);
       transition: all 0.2s;
+      white-space: nowrap;
     }
 
     .action-badge:hover {
@@ -669,53 +678,91 @@
         opacity: 0;
       }
     }
+
+    /* Mobile Responsive Optimizations */
+    @media (max-width: 480px) {
+      .top-nav-wrapper {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+        gap: 6px;
+      }
+      .brand-badge {
+        padding: 5px 10px;
+        gap: 6px;
+      }
+      .brand-badge .icon {
+        font-size: 1.25rem;
+      }
+      .brand-title h1 {
+        font-size: 0.88rem;
+      }
+      .brand-title p {
+        font-size: 0.55rem;
+      }
+      .btn-fun {
+        font-size: 0.72rem;
+        padding: 5px 8px;
+        gap: 3px;
+      }
+      .action-badge {
+        font-size: 0.74rem;
+        padding: 5px 10px;
+        gap: 4px;
+      }
+      .interactive-play-bar {
+        gap: 4px;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Header -->
-  <header>
-    <div class="brand-badge">
-      <span class="icon">🦖</span>
-      <div class="brand-title">
-        <h1>JURASSIA AR</h1>
-        <p>Petualangan Dinosaurus Anak</p>
+  <!-- Unified Top Navigation & Action Toolbar (Zero Overlap Guaranteed) -->
+  <div class="top-nav-wrapper">
+    <header>
+      <div class="brand-badge">
+        <span class="icon">🦖</span>
+        <div class="brand-title">
+          <h1>JURASSIA AR</h1>
+          <p>Petualangan Dinosaurus Anak</p>
+        </div>
       </div>
-    </div>
 
-    <div class="header-btns">
-      <!-- Background Music Toggle Button -->
-      <button class="btn-fun btn-bgm" id="btnToggleBgm" title="Musik Latar (TV Time)">
-        <span id="bgmIcon">🎵</span> <span id="bgmText">Musik: OFF</span>
+      <div class="header-btns">
+        <!-- Background Music Toggle Button -->
+        <button class="btn-fun btn-bgm" id="btnToggleBgm" title="Musik Latar (TV Time)">
+          <span id="bgmIcon">🎵</span> <span id="bgmText">Musik: OFF</span>
+        </button>
+        <button class="btn-fun btn-jury" id="btnJury" title="Latar Belakang & Mode Juri Lomba">
+          <span>🏆</span> Juri
+        </button>
+        <button class="btn-fun" id="btnUpload" title="Buka File GLB Baru dari Komputer">
+          <span>📂</span> File
+        </button>
+        <button class="btn-fun" id="btnQR" title="Scan QR Code di HP">
+          <span>📱</span> QR
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Action Badges (Flows cleanly below header) -->
+    <div class="interactive-play-bar">
+      <!-- ROWR! Button -->
+      <button class="action-badge badge-roar" id="btnRoar" title="Dengarkan Raungan Dinosaurus Asli!">
+        <span>🔊</span> <b>ROWR!</b>
       </button>
-      <button class="btn-fun btn-jury" id="btnJury" title="Latar Belakang & Mode Juri Lomba">
-        <span>🏆</span> Mode Juri
+      <!-- Fakta Unik Suara Narator Cilik (Piko / Riri) -->
+      <button class="action-badge badge-speech" id="btnSpeech" title="Dengarkan Fakta Unik Dinosaurus">
+        <span>🗣️</span> <b>Fakta Unik</b> <span id="narratorBadge" style="font-size: 0.74rem; background: rgba(255,255,255,0.28); padding: 2px 8px; border-radius: 999px; font-weight: 900;">👦 Piko</span>
       </button>
-      <button class="btn-fun" id="btnUpload" title="Buka File GLB Baru dari Komputer">
-        <span>📂</span> File
+      <button class="action-badge badge-quiz" id="btnQuiz" title="Tebak Dinosaurus Bersama!">
+        <span>🎯</span> <b>Kuis Seru</b>
       </button>
-      <button class="btn-fun" id="btnQR" title="Scan QR Code di HP">
-        <span>📱</span> QR
+      <button class="action-badge badge-facts" id="btnFacts" title="Lihat Ensiklopedia & Biodata Lengkap">
+        <span>📖</span> <b>Biodata</b>
       </button>
     </div>
-  </header>
-
-  <!-- Interactive Action Badges -->
-  <div class="interactive-play-bar">
-    <!-- ROWR! Button -->
-    <button class="action-badge badge-roar" id="btnRoar" title="Dengarkan Raungan Dinosaurus Asli!">
-      <span>🔊</span> <b>ROWR!</b>
-    </button>
-    <!-- Fakta Unik Suara Narator Cilik (Piko / Riri) -->
-    <button class="action-badge badge-speech" id="btnSpeech" title="Dengarkan Fakta Unik Dinosaurus">
-      <span>🗣️</span> <b>Fakta Unik</b> <span id="narratorBadge" style="font-size: 0.74rem; background: rgba(255,255,255,0.28); padding: 2px 8px; border-radius: 999px; font-weight: 900;">👦 Piko</span>
-    </button>
-    <button class="action-badge badge-quiz" id="btnQuiz" title="Tebak Dinosaurus Bersama!">
-      <span>🎯</span> <b>Kuis Seru</b>
-    </button>
-    <button class="action-badge badge-facts" id="btnFacts" title="Lihat Ensiklopedia & Biodata Lengkap">
-      <span>📖</span> <b>Biodata</b>
-    </button>
   </div>
 
   <!-- Animated Ultra-Fast Loading Overlay Screen -->
@@ -751,9 +798,10 @@
     exposure="1.1"
     environment-image="neutral"
     ar
-    ar-modes="scene-viewer webxr quick-look"
+    ar-modes="webxr scene-viewer quick-look"
     ar-placement="floor"
     ar-scale="auto"
+    camera-orbit="0deg 75deg 105%"
     loading="eager"
     autoplay>
 
@@ -1286,6 +1334,16 @@
       viewer.cameraOrbit = 'auto auto auto';
       viewer.cameraTarget = 'auto auto auto';
       viewer.fieldOfView = 'auto';
+    });
+
+    // AR Tracking & Event Handling
+    viewer.addEventListener('ar-status', (event) => {
+      console.log('AR Status:', event.detail.status);
+      if (event.detail.status === 'session-started') {
+        showToast('📷 Arahkan kamera ke lantai datar untuk memunculkan dinosaurus!');
+      } else if (event.detail.status === 'failed') {
+        showToast('💡 Tips: Pastikan izin kamera aktif & Google Play Services for AR terupdate.');
+      }
     });
 
     // Action Bar Event Listeners
