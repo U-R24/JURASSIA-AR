@@ -966,9 +966,10 @@
     exposure="1.1"
     environment-image="neutral"
     ar
-    ar-modes="scene-viewer webxr quick-look"
+    ar-modes="webxr scene-viewer quick-look"
     ar-placement="floor"
-    ar-scale="fixed"
+    ar-scale="auto"
+    scale="0.25 0.25 0.25"
     camera-orbit="0deg 75deg 105%"
     loading="eager"
     autoplay>
@@ -980,7 +981,7 @@
         <span>Lihat Dino di Ruanganmu (AR)</span>
       </button>
       <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.88); padding: 4px 14px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-        🎯 Surface SLAM: Memindai &amp; Mengunci Base Lantai / Meja
+        🎯 Surface SLAM: Pindai Area &amp; Kunci Base Dino
       </span>
     </div>
 
@@ -1030,39 +1031,40 @@
     <div class="modal-box" style="text-align: center; max-width: 480px;">
       <button class="modal-close-btn" onclick="closeModal('scanBaseModal')">&times;</button>
       <div class="modal-head">
-        <h2>🎯 Pemetaan Titik Spawn AR</h2>
-        <p>Fitur Anti-Geser: Kunci koordinat lantai sebelum dino muncul!</p>
+        <h2>🎯 Pemetaan Area &amp; Titik Base AR</h2>
+        <p>Fitur Anti-Geser (Surface SLAM): Pindai area datar sebelum <b id="scanModalDinoName">T-Rex</b> muncul!</p>
       </div>
 
       <!-- Animasi Visual Radar Base Scanner -->
-      <div style="background: radial-gradient(circle, #0f172a 0%, #1e293b 100%); border: 2.5px solid #22c55e; border-radius: 20px; padding: 20px 10px; margin-bottom: 16px; position: relative; overflow: hidden; box-shadow: 0 6px 20px rgba(34, 197, 94, 0.25);">
+      <div style="background: radial-gradient(circle, #0f172a 0%, #1e293b 100%); border: 2.5px solid #22c55e; border-radius: 20px; padding: 22px 12px; margin-bottom: 16px; position: relative; overflow: hidden; box-shadow: 0 6px 20px rgba(34, 197, 94, 0.25);">
         <div style="position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(34,197,94,0.08) 20px, rgba(34,197,94,0.08) 22px), repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(34,197,94,0.08) 20px, rgba(34,197,94,0.08) 22px); pointer-events: none;"></div>
         
-        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 10px;">
-          <div style="width: 100px; height: 100px; border-radius: 50%; border: 2px dashed #22c55e; display: flex; align-items: center; justify-content: center; position: relative; animation: reticleSpin 8s linear infinite;">
-            <div style="width: 70px; height: 70px; border-radius: 50%; border: 2px solid #38bdf8; position: absolute;"></div>
-            <span style="font-size: 2.5rem; filter: drop-shadow(0 0 12px #22c55e);" id="scanModalDinoIcon">🦖</span>
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 12px;">
+          <div style="width: 110px; height: 110px; border-radius: 50%; border: 2.5px dashed #22c55e; display: flex; align-items: center; justify-content: center; position: relative; animation: reticleSpin 8s linear infinite;">
+            <div style="width: 75px; height: 75px; border-radius: 50%; border: 2px solid #38bdf8; position: absolute; animation: reticleSpin 4s linear infinite reverse;"></div>
+            <span style="font-size: 2.8rem; filter: drop-shadow(0 0 12px #22c55e); animation: targetBounce 1.2s infinite alternate;" id="scanModalDinoIcon">🦖</span>
           </div>
         </div>
 
-        <div style="display: inline-block; background: rgba(34, 197, 94, 0.2); border: 1.5px solid #86efac; color: #86efac; padding: 4px 14px; border-radius: 999px; font-size: 0.76rem; font-weight: 900; letter-spacing: 0.5px;">
-          📡 SPATIAL BASE ANCHOR READY
+        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(34, 197, 94, 0.2); border: 1.5px solid #86efac; color: #86efac; padding: 5px 16px; border-radius: 999px; font-size: 0.78rem; font-weight: 900; letter-spacing: 0.5px;">
+          <span class="radar-dot" style="margin: 0;"></span>
+          <span>SENSOR SPATIAL SLAM SIAP PINDAI</span>
         </div>
       </div>
 
       <!-- 3 Langkah Kunci Base -->
-      <div style="text-align: left; background: #f0fdf4; border: 2px solid #86efac; border-radius: 16px; padding: 14px; margin-bottom: 16px; font-size: 0.85rem; line-height: 1.45; color: #166534;">
+      <div style="text-align: left; background: #f0fdf4; border: 2px solid #86efac; border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.85rem; line-height: 1.5; color: #166534;">
         <div style="font-weight: 900; margin-bottom: 8px; color: #15803d; display: flex; align-items: center; gap: 6px;">
-          <span>💡</span> Cara Memetakan Base Agar Dino Kokoh &amp; Tidak Bergeser:
+          <span>💡</span> Cara Memindai Area Agar Dino Berdiri Kokoh:
         </div>
-        <p style="margin-bottom: 6px;"><b>1. Arahkan Kamera:</b> Sorot meja atau lantai datar di depanmu (jarak 1–2 meter).</p>
-        <p style="margin-bottom: 6px;"><b>2. Pindai Perlahan:</b> Gerakkan kamera melingkar kecil hingga sensor mengunci koordinat bidang dasar.</p>
-        <p><b>3. Spawn &amp; Terkunci:</b> Titik target hijau akan mengunci bidang dan dinosaurus berdiri kokoh tanpa berpindah tempat!</p>
+        <p style="margin-bottom: 6px;"><b>1. 📱 Arahkan Kamera:</b> Sorot lantai atau meja berjarak 1–2 meter di depanmu.</p>
+        <p style="margin-bottom: 6px;"><b>2. 🔄 Pindai Perlahan:</b> Gerakkan HP melingkar perlahan agar sensor mengunci kontur permukaan.</p>
+        <p><b>3. 🎯 Base Terkunci:</b> Titik target hijau akan otomatis mengunci bidang dan dinosaurus muncul kokoh tanpa bergeser!</p>
       </div>
 
-      <button class="ar-launch-button" style="width: 100%; justify-content: center; padding: 14px;" onclick="startARWithBaseLock()">
+      <button class="ar-launch-button" style="width: 100%; justify-content: center; padding: 14px; font-size: 1rem;" onclick="startARWithBaseLock()">
         <span>🎯</span>
-        <span>Mulai Pindai &amp; Kunci Base Dino!</span>
+        <span>Mulai Pindai Area &amp; Munculkan Dino!</span>
       </button>
     </div>
   </div>
@@ -1226,6 +1228,7 @@
         icon: "🦖",
         file: "./jurassia_optimized_models/trex.glb",
         sound: "./sounds/trex.mp3",
+        scale: "0.25 0.25 0.25",
         period: "Kapur Akhir (68-66 jt thn lalu)",
         diet: "Karnivora (Pemakan Daging)",
         size: "12 Meter (Sebesar Bus!)",
@@ -1241,6 +1244,7 @@
         icon: "🦏",
         file: "./jurassia_optimized_models/triceratops.glb",
         sound: "./sounds/triceratops.mp3",
+        scale: "1 1 1",
         period: "Kapur Akhir (68-66 jt thn lalu)",
         diet: "Herbivora (Pemakan Tumbuhan)",
         size: "9 Meter • 12 Ton",
@@ -1256,6 +1260,7 @@
         icon: "🦕",
         file: "./jurassia_optimized_models/apatosaurus.glb",
         sound: "./sounds/apatosaurus.mp3",
+        scale: "1 1 1",
         period: "Jura Akhir (150 jt thn lalu)",
         diet: "Herbivora (Pemakan Daun Tinggi)",
         size: "22 Meter (Setinggi Gedung!)",
@@ -1271,6 +1276,7 @@
         icon: "🌊",
         file: "./jurassia_optimized_models/mosasaurus.glb",
         sound: "./sounds/mosasaurus.mp3",
+        scale: "0.035 0.035 0.035",
         period: "Kapur Akhir (82-66 jt thn lalu)",
         diet: "Karnivora Laut (Penguasa Samudra)",
         size: "15 Meter • 14 Ton",
@@ -1286,6 +1292,7 @@
         icon: "🦕🌊",
         file: "./jurassia_optimized_models/thalassomedon.glb",
         sound: "./sounds/thalassomedon.mp3",
+        scale: "1 1 1",
         period: "Kapur Akhir (95 jt thn lalu)",
         diet: "Piscivora (Pemakan Ikan)",
         size: "12 Meter (Leher 6 Meter!)",
@@ -1301,6 +1308,7 @@
         icon: "🦅",
         file: "./jurassia_optimized_models/archaeopteryx.glb",
         sound: "./sounds/archaeopteryx.mp3",
+        scale: "1 1 1",
         period: "Jura Akhir (150 jt thn lalu)",
         diet: "Karnivora Kecil / Serangga",
         size: "0.5 Meter (Sebesar Burung Gagak)",
@@ -1453,6 +1461,9 @@
       currentDinoIdx = idx;
       const dino = DINOSAURS[idx];
 
+      // Dynamically apply scale for AR and 3D canvas
+      viewer.scale = dino.scale || '1 1 1';
+
       // Update narrator badge
       if (narratorBadge) {
         narratorBadge.textContent = `${dino.narratorIcon} ${dino.narratorName}`;
@@ -1557,14 +1568,14 @@
       viewer.fieldOfView = 'auto';
     });
 
-    // Direct Scene Viewer Intent Fallback (Anti Crash, Anti Drift & Locked Anchor)
+    // Direct Scene Viewer Intent Fallback (Anti Crash, Auto Floor Fit & Smooth Pinch Resize)
     function launchSceneViewerFallback() {
       const dino = DINOSAURS[currentDinoIdx];
       const modelUrl = new URL(dino.file, window.location.href).href;
       const title = encodeURIComponent(`Dinosaurus ${dino.name}`);
       const fallbackUrl = encodeURIComponent(window.location.href);
-      // resizable=false locks the model scale and prevents accidental displacement/drifting in Scene Viewer
-      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=false#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+      // resizable=true ensures Scene Viewer automatically sizes the model to fit on floors and enables user pinch-zoom
+      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true&enable_vertical_placement=false#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
 
       window.location.href = intentUrl;
     }
@@ -1592,10 +1603,29 @@
       }
     });
 
+    // Helper to open the Scan Area Modal with active dino data
+    function openScanBaseModal() {
+      const dino = DINOSAURS[currentDinoIdx];
+      const scanModalDinoIcon = document.getElementById('scanModalDinoIcon');
+      const scanModalDinoName = document.getElementById('scanModalDinoName');
+      if (scanModalDinoIcon) scanModalDinoIcon.textContent = dino.icon || '🦖';
+      if (scanModalDinoName) scanModalDinoName.textContent = dino.name;
+      openModal('scanBaseModal');
+    }
+
     // Start AR with Base Lock from Modal
     function startARWithBaseLock() {
       closeModal('scanBaseModal');
-      showToast('📡 Mengaktifkan sensor pemetaan base...');
+
+      // Check if mobile device
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (!isMobile && !viewer.canActivateAR) {
+        showToast('📱 Mode AR memerlukan HP ber-kamera. Scan QR Code ini di HP-mu!');
+        document.getElementById('btnQR').click();
+        return;
+      }
+
+      showToast('📡 Sensor AR aktif: Gerakkan HP perlahan memindai lantai/meja...');
 
       if (viewer.canActivateAR) {
         viewer.activateAR().catch((err) => {
@@ -1609,12 +1639,18 @@
 
     // Action Bar Event Listeners
     document.getElementById('btnRoar').addEventListener('click', playCurrentRoar);
-    document.getElementById('btnScanBase').addEventListener('click', () => {
-      const dino = DINOSAURS[currentDinoIdx];
-      const scanModalDinoIcon = document.getElementById('scanModalDinoIcon');
-      if (scanModalDinoIcon) scanModalDinoIcon.textContent = dino.icon || '🦖';
-      openModal('scanBaseModal');
-    });
+    document.getElementById('btnScanBase').addEventListener('click', openScanBaseModal);
+
+    // Intercept main AR launch button so Scan Area guide is always shown first!
+    const btnLaunchAR = document.getElementById('btnLaunchAR');
+    if (btnLaunchAR) {
+      btnLaunchAR.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        openScanBaseModal();
+      }, true);
+    }
     document.getElementById('btnSpeech').addEventListener('click', speakCurrentDino);
     document.getElementById('btnFacts').addEventListener('click', () => openModal('factsModal'));
     document.getElementById('btnJury').addEventListener('click', () => openModal('juryModal'));

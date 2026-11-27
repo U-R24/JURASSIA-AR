@@ -1,5 +1,5 @@
-// JURASSIA AR - High-Performance Service Worker v7 (Ultra-Fast Load & Offline Caching)
-const CACHE_NAME = 'jurassia-ar-v7';
+// JURASSIA AR - High-Performance Service Worker v8 (Ultra-Fast Load & Offline Caching)
+const CACHE_NAME = 'jurassia-ar-v8';
 
 // 1. Critical App Shell only (Pre-cached <30ms without choking bandwidth)
 const SHELL_ASSETS = [
