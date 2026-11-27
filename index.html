@@ -9,6 +9,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./dino-loading.png" />
+  <!-- Ultra-Fast Preload Engine & First 3D Model -->
+  <link rel="modulepreload" href="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js" />
+  <link rel="preload" href="./jurassia_optimized_models/trex.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous" />
+  <link rel="preload" href="./dino-loading.png" as="image" />
   <!-- Google model-viewer untuk AR Real-Time Android (ARCore SLAM + Gyro Surface Mapping) -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <!-- QR Code Generator -->
@@ -247,9 +251,16 @@
     .progress-bar-fill {
       height: 100%;
       width: 15%;
-      background: linear-gradient(90deg, #facc15, #f43f5e, #38bdf8);
+      background: linear-gradient(45deg, #facc15 25%, #f43f5e 25%, #f43f5e 50%, #facc15 50%, #facc15 75%, #f43f5e 75%, #f43f5e);
+      background-size: 24px 24px;
+      animation: candyStripes 0.8s linear infinite;
       border-radius: 999px;
-      transition: width 0.2s ease;
+      transition: width 0.25s ease;
+    }
+
+    @keyframes candyStripes {
+      0% { background-position: 0 0; }
+      100% { background-position: 24px 0; }
     }
 
     .loading-subtext {
@@ -707,25 +718,11 @@
     </button>
   </div>
 
-  <!-- Animated Loading Overlay Screen with 3D cute_plesio.glb Bouncing -->
+  <!-- Animated Ultra-Fast Loading Overlay Screen -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="plesio-float-container">
       <div class="plesio-float-box">
-        <model-viewer
-          id="loadingPlesioViewer"
-          src="./cute_plesio.glb"
-          alt="Dinosaurus Lucu 3D"
-          auto-rotate
-          rotation-per-second="45deg"
-          camera-controls
-          disable-zoom
-          disable-pan
-          interaction-prompt="none"
-          shadow-intensity="1.5"
-          exposure="1.1"
-          environment-image="neutral"
-          style="width: 170px; height: 170px; outline: none; background: transparent;">
-        </model-viewer>
+        <img src="./dino-loading.png" alt="Dinosaurus Lucu Maskot" style="width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 14px 20px rgba(2, 132, 199, 0.4));" />
       </div>
       <div class="plesio-shadow"></div>
     </div>
@@ -1225,14 +1222,15 @@
       const pct = Math.round(e.detail.totalProgress * 100);
       progressBarFill.style.width = `${pct}%`;
       loadingSubtext.textContent = `Mengunduh 3D ${DINOSAURS[currentDinoIdx].name}: ${pct}%`;
+      if (pct >= 99) {
+        stopLoadingAnimation();
+      }
     });
 
     viewer.addEventListener('load', () => {
       progressBarFill.style.width = '100%';
       loadingSubtext.textContent = `Selesai! 100%`;
-      setTimeout(() => {
-        stopLoadingAnimation();
-      }, 200);
+      stopLoadingAnimation();
 
       // Lazy pre-cache remaining assets in background only after active model is rendered
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
@@ -1543,6 +1541,23 @@
         }
       }
       selectDino(0);
+
+      // Instant check: If model is already loaded (from cache or fast net), dismiss overlay immediately!
+      if (viewer.loaded) {
+        stopLoadingAnimation();
+      }
+      // Safety auto-dismiss fallback
+      setTimeout(() => {
+        if (viewer.loaded || progressBarFill.style.width === '100%') {
+          stopLoadingAnimation();
+        }
+      }, 2500);
+    });
+
+    window.addEventListener('load', () => {
+      if (viewer.loaded) {
+        stopLoadingAnimation();
+      }
     });
   </script>
 </body>
