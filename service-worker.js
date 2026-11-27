@@ -1,12 +1,11 @@
-// JURASSIA AR - High-Performance Service Worker v5 (Ultra-Fast Load & Offline Caching)
-const CACHE_NAME = 'jurassia-ar-v5';
+// JURASSIA AR - High-Performance Service Worker v6 (Ultra-Fast Load & Offline Caching)
+const CACHE_NAME = 'jurassia-ar-v6';
 
 // 1. Critical App Shell only (Pre-cached <30ms without choking bandwidth)
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  './dino-loading.png'
+  './manifest.json'
 ];
 
 // Install: Cache ONLY lightweight shell assets (<100KB)

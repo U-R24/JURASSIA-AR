@@ -8,11 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./dino-loading.png" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦖</text></svg>" />
   <!-- Ultra-Fast Preload Engine & First 3D Model -->
   <link rel="modulepreload" href="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js" />
   <link rel="preload" href="./jurassia_optimized_models/trex.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous" />
-  <link rel="preload" href="./dino-loading.png" as="image" />
   <!-- Google model-viewer untuk AR Real-Time Android (ARCore SLAM + Gyro Surface Mapping) -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <!-- QR Code Generator -->
@@ -177,7 +176,7 @@
       position: relative;
     }
 
-    /* Cute 3D Plesio Loading Overlay */
+    /* Cute Dancing Dino Loading Mascot */
     .loading-overlay {
       position: fixed;
       inset: 0;
@@ -203,34 +202,71 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       position: relative;
     }
 
-    .plesio-float-box {
-      width: 170px;
-      height: 170px;
-      animation: plesioBounce 2.2s ease-in-out infinite alternate;
-      filter: drop-shadow(0 12px 24px rgba(2, 132, 199, 0.35));
+    .mascot-dance-stage {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .dino-dancer {
+      font-size: 5.8rem;
+      display: inline-block;
+      filter: drop-shadow(0 14px 22px rgba(2, 132, 199, 0.38));
+      animation: dinoWiggleDance 1.3s ease-in-out infinite alternate;
+      transform-origin: bottom center;
+      cursor: pointer;
+    }
+
+    .dance-note {
+      position: absolute;
+      font-size: 1.5rem;
+      animation: floatNote 2s infinite ease-out;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .note-1 { top: 8px; left: 12px; animation-delay: 0s; }
+    .note-2 { top: -2px; right: 16px; animation-delay: 0.7s; }
+    .note-3 { top: 38px; right: 2px; animation-delay: 1.3s; }
+
+    @keyframes dinoWiggleDance {
+      0% {
+        transform: translateY(0) rotate(-15deg) scale(0.95, 1.05);
+      }
+      50% {
+        transform: translateY(-18px) rotate(0deg) scale(1.06, 0.94);
+      }
+      100% {
+        transform: translateY(0) rotate(15deg) scale(0.95, 1.05);
+      }
+    }
+
+    @keyframes floatNote {
+      0% { transform: translateY(12px) scale(0.5); opacity: 0; }
+      40% { opacity: 1; }
+      100% { transform: translateY(-32px) scale(1.2); opacity: 0; }
     }
 
     .plesio-shadow {
       width: 110px;
       height: 16px;
-      background: rgba(2, 132, 199, 0.25);
+      background: rgba(2, 132, 199, 0.28);
       border-radius: 50%;
-      margin-top: -12px;
-      animation: shadowPulse 2.2s ease-in-out infinite alternate;
-    }
-
-    @keyframes plesioBounce {
-      0%   { transform: translateY(0) rotate(-3deg); }
-      100% { transform: translateY(-16px) rotate(4deg); }
+      margin-top: -6px;
+      animation: shadowPulse 1.3s ease-in-out infinite alternate;
     }
 
     @keyframes shadowPulse {
-      0%   { transform: scale(1); opacity: 0.35; }
-      100% { transform: scale(0.75); opacity: 0.15; }
+      0%   { transform: scale(1.05); opacity: 0.35; }
+      50%  { transform: scale(0.7); opacity: 0.15; }
+      100% { transform: scale(1.05); opacity: 0.35; }
     }
 
     .loading-bubble {
@@ -737,9 +773,6 @@
         <button class="btn-fun btn-jury" id="btnJury" title="Latar Belakang & Mode Juri Lomba">
           <span>🏆</span> Juri
         </button>
-        <button class="btn-fun" id="btnUpload" title="Buka File GLB Baru dari Komputer">
-          <span>📂</span> File
-        </button>
         <button class="btn-fun" id="btnQR" title="Scan QR Code di HP">
           <span>📱</span> QR
         </button>
@@ -765,11 +798,14 @@
     </div>
   </div>
 
-  <!-- Animated Ultra-Fast Loading Overlay Screen -->
+  <!-- Animated Ultra-Fast Loading Overlay Screen (Cute Dancing Dino Mascot) -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="plesio-float-container">
-      <div class="plesio-float-box">
-        <img src="./dino-loading.png" alt="Dinosaurus Lucu Maskot" style="width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 14px 20px rgba(2, 132, 199, 0.4));" />
+      <div class="mascot-dance-stage">
+        <span class="dino-dancer" id="loadingDinoIcon">🦕</span>
+        <span class="dance-note note-1">🎵</span>
+        <span class="dance-note note-2">✨</span>
+        <span class="dance-note note-3">🎶</span>
       </div>
       <div class="plesio-shadow"></div>
     </div>
@@ -798,8 +834,8 @@
     exposure="1.1"
     environment-image="neutral"
     ar
-    ar-modes="webxr scene-viewer quick-look"
-    ar-placement="floor"
+    ar-modes="scene-viewer webxr quick-look"
+    ar-placement="auto"
     ar-scale="auto"
     camera-orbit="0deg 75deg 105%"
     loading="eager"
@@ -807,18 +843,18 @@
 
     <!-- AR Launch Button -->
     <div slot="ar-button" class="ar-button-container">
-      <button class="ar-launch-button">
+      <button class="ar-launch-button" id="btnLaunchAR">
         <span>📷</span>
         <span>Lihat Dino di Ruanganmu (AR)</span>
       </button>
-      <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.85); padding: 3px 12px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac;">
-        🔍 Kamera &amp; Gyro Mengunci Posisi Dinosaurus di Lantai
+      <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.88); padding: 4px 14px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+        🔍 Kamera &amp; Gyro Mengunci Dinosaurus di Lantai / Meja
       </span>
     </div>
 
     <div slot="ar-prompt">
       <div style="position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); color: #0369a1; border: 2.5px solid #38bdf8; font-weight: 900; padding: 10px 20px; border-radius: 20px; font-size: 0.9rem; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.15);">
-        Arahkan kamera ke lantai datar untuk memunculkan dinosaurus!
+        Arahkan kamera ke permukaan datar (meja atau lantai) untuk memunculkan dinosaurus!
       </div>
     </div>
   </model-viewer>
@@ -843,9 +879,6 @@
     <!-- Dinosaur Carousel Selector -->
     <div class="selector-bar" id="dinoBar"></div>
   </div>
-
-  <!-- Hidden File Input for Custom GLB -->
-  <input type="file" id="glbInput" accept=".glb,.gltf" style="display: none;" />
 
   <!-- Toast -->
   <div class="toast-popup" id="toast">Memuat dinosaurus...</div>
@@ -1100,8 +1133,6 @@
     const animSelector = document.getElementById('animSelector');
     const btnAutoRotate = document.getElementById('btnAutoRotate');
     const btnResetView = document.getElementById('btnResetView');
-    const btnUpload = document.getElementById('btnUpload');
-    const glbInput = document.getElementById('glbInput');
     const loadingOverlay = document.getElementById('loadingOverlay');
     const loadingBubble = document.getElementById('loadingBubble');
     const loadingSubtext = document.getElementById('loadingSubtext');
@@ -1209,6 +1240,11 @@
     function startLoadingAnimation(dino) {
       loadingOverlay.classList.remove('hide');
       progressBarFill.style.width = '20%';
+
+      const loadingDinoIcon = document.getElementById('loadingDinoIcon');
+      if (loadingDinoIcon) {
+        loadingDinoIcon.textContent = dino.icon || '🦕';
+      }
 
       loadingBubble.textContent = `${dino.narratorName} ${dino.narratorIcon} sedang mengajak ${dino.name} bermain...`;
       loadingSubtext.textContent = `Menyiapkan petualangan 3D AR... 20%`;
@@ -1336,13 +1372,27 @@
       viewer.fieldOfView = 'auto';
     });
 
+    // Direct Scene Viewer Intent Fallback (Anti Crash & Anti Auto-Close)
+    function launchSceneViewerFallback() {
+      const dino = DINOSAURS[currentDinoIdx];
+      const modelUrl = new URL(dino.file, window.location.href).href;
+      const title = encodeURIComponent(`Dinosaurus ${dino.name}`);
+      const fallbackUrl = encodeURIComponent(window.location.href);
+      // mode=ar_preferred ensures that if camera or floor mapping is slow, Scene Viewer remains open in 3D mode rather than closing!
+      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+
+      window.location.href = intentUrl;
+    }
+
     // AR Tracking & Event Handling
     viewer.addEventListener('ar-status', (event) => {
       console.log('AR Status:', event.detail.status);
       if (event.detail.status === 'session-started') {
-        showToast('📷 Arahkan kamera ke lantai datar untuk memunculkan dinosaurus!');
+        showToast('📷 Arahkan kamera ke meja atau lantai untuk memunculkan dinosaurus!');
       } else if (event.detail.status === 'failed') {
-        showToast('💡 Tips: Pastikan izin kamera aktif & Google Play Services for AR terupdate.');
+        console.warn('AR Session failed, attempting Scene Viewer fallback...');
+        showToast('Membuka mode AR cadangan (Google Scene Viewer)...');
+        launchSceneViewerFallback();
       }
     });
 
@@ -1351,43 +1401,6 @@
     document.getElementById('btnSpeech').addEventListener('click', speakCurrentDino);
     document.getElementById('btnFacts').addEventListener('click', () => openModal('factsModal'));
     document.getElementById('btnJury').addEventListener('click', () => openModal('juryModal'));
-
-    // File Upload (Drag & Drop or Picker)
-    btnUpload.addEventListener('click', () => glbInput.click());
-    glbInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      const name = file.name.replace(/\.[^/.]+$/, "");
-
-      DINOSAURS.push({
-        id: "custom_" + Date.now(),
-        name: name,
-        scientific: "Model 3D Pilihan",
-        icon: "✨",
-        file: url,
-        sound: "./sounds/trex.mp3",
-        period: "Kustom",
-        diet: "Bebas",
-        size: `${(file.size / (1024*1024)).toFixed(1)} MB`,
-        desc: `Model ${name} dimasukkan langsung dari komputer untuk pengujian AR.`
-      });
-      renderSelector();
-      selectDino(DINOSAURS.length - 1);
-      showToast(`Model ${name} berhasil dimuat!`);
-    });
-
-    window.addEventListener('dragover', (e) => e.preventDefault());
-    window.addEventListener('drop', (e) => {
-      e.preventDefault();
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        const file = e.dataTransfer.files[0];
-        if (file.name.toLowerCase().endsWith('.glb')) {
-          glbInput.files = e.dataTransfer.files;
-          glbInput.dispatchEvent(new Event('change'));
-        }
-      }
-    });
 
     // ----------------------------------------------------
     // INTERACTIVE QUIZ MINI-GAME WITH YAYY SOUND EFFECT
