@@ -1,5 +1,5 @@
-// JURASSIA AR - High-Performance Service Worker v9 (Ultra-Fast Load & Offline Caching)
-const CACHE_NAME = 'jurassia-ar-v9';
+// JURASSIA AR - High-Performance Service Worker v10 (Ultra-Fast Load & Offline Caching)
+const CACHE_NAME = 'jurassia-ar-v10';
 
 // 1. Critical App Shell only (Pre-cached <30ms without choking bandwidth)
 const SHELL_ASSETS = [
@@ -36,17 +36,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch: Pure Cache-First with Runtime Caching (0ms response if cached, saves on fetch)
+// Fetch: Network-First for HTML documents (instant latest updates), Cache-First for 3D GLB & Media
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  // 1. HTML documents: Fetch network first so updates are immediate, fallback to cache when offline
+  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('./index.html') || caches.match(event.request))
+    );
+    return;
+  }
+
+  // 2. Heavy 3D Models & Audio & Images: Cache-first for instant 0ms responses
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      // Fetch from network and store in cache for instant subsequent access
       return fetch(event.request).then((networkResponse) => {
         if (!networkResponse || networkResponse.status !== 200) {
           return networkResponse;
@@ -58,10 +74,6 @@ self.addEventListener('fetch', (event) => {
         });
 
         return networkResponse;
-      }).catch(() => {
-        if (event.request.destination === 'document') {
-          return caches.match('./index.html');
-        }
       });
     })
   );

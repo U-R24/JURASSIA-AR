@@ -966,16 +966,16 @@
     exposure="1.1"
     environment-image="neutral"
     ar
-    ar-modes="scene-viewer webxr quick-look"
+    ar-modes="webxr scene-viewer quick-look"
     ar-placement="floor"
     ar-scale="auto"
     camera-orbit="0deg 75deg 105%"
     loading="eager"
     autoplay>
 
-    <!-- AR Launch Button -->
-    <div class="ar-button-container">
-      <button slot="ar-button" class="ar-launch-button" id="btnLaunchAR">
+    <!-- AR Launch Button (Slotted to model-viewer, with explicit button & click handlers) -->
+    <div slot="ar-button" class="ar-button-container" id="arButtonContainer">
+      <button class="ar-launch-button" id="btnLaunchAR" type="button">
         <span>📷</span>
         <span>Lihat Dino di Ruanganmu (AR)</span>
       </button>
@@ -1559,17 +1559,64 @@
       viewer.fieldOfView = 'auto';
     });
 
-    // Direct Scene Viewer Intent Fallback (Instant AR Camera, Auto Floor Fit & Smooth Pinch Resize)
+    // ----------------------------------------------------
+    // ROBUST MULTI-DEVICE AR ENGINE (WebXR + Scene Viewer Intent)
+    // ----------------------------------------------------
+    async function triggerARLaunch() {
+      const dino = DINOSAURS[currentDinoIdx];
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+      // 1. Desktop check: guide user to scan QR Code with smartphone
+      if (!isMobile) {
+        showToast('📱 Mode AR memerlukan kamera HP atau Tablet. Silakan scan QR Code ini!');
+        const btnQR = document.getElementById('btnQR');
+        if (btnQR) btnQR.click();
+        return;
+      }
+
+      showToast(`🦖 Membuka kamera AR untuk ${dino.name}...`);
+
+      // 2. Primary: Native Google model-viewer activateAR()
+      // Directly opens WebXR in mobile Chrome without switching apps (smoothest 60fps experience)
+      if (viewer && typeof viewer.activateAR === 'function') {
+        try {
+          await viewer.activateAR();
+          console.log('[Jurassia AR] AR session launched via viewer.activateAR()');
+          return;
+        } catch (err) {
+          console.warn('[Jurassia AR] viewer.activateAR() tidak dapat langsung dimulai:', err);
+        }
+      }
+
+      // 3. Resilient Fallback: Google Scene Viewer Intent for Android
+      if (/Android/i.test(navigator.userAgent)) {
+        launchSceneViewerFallback();
+      } else {
+        showToast('📱 Pastikan menggunakan Safari di iOS untuk membuka mode AR Quick Look.');
+      }
+    }
+
+    // Universal Scene Viewer Intent Fallback (Samsung, Xiaomi, Vivo, Oppo, Pixel, etc.)
     function launchSceneViewerFallback() {
       const dino = DINOSAURS[currentDinoIdx];
       const modelUrl = new URL(dino.file, window.location.href).href;
-      const title = encodeURIComponent(`Dinosaurus ${dino.name}`);
+      const title = encodeURIComponent(`Dinosaurus ${dino.name} - Jurassia AR`);
       const fallbackUrl = encodeURIComponent(window.location.href);
-      // mode=ar_only forces Scene Viewer to immediately open the camera with ARCore surface scanning!
-      // resizable=true ensures Scene Viewer automatically sizes the model to fit on floors and enables user pinch-zoom
-      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_only&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
 
-      window.location.href = intentUrl;
+      // mode=ar_preferred & resizable=true
+      // NOTE: We do NOT force a restrictive single package (com.google.android.googlequicksearchbox)
+      // so Samsung Internet and all Android brands properly dispatch to Google ARCore / Scene Viewer!
+      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+
+      // Safe user-gesture navigation via anchor tag
+      const a = document.createElement('a');
+      a.href = intentUrl;
+      a.rel = 'noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (document.body.contains(a)) document.body.removeChild(a);
+      }, 1000);
     }
 
     // AR Tracking & Base Anchoring Event Handling
@@ -1608,8 +1655,25 @@
     // Start AR with Base Lock from Modal
     function startARWithBaseLock() {
       closeModal('scanBaseModal');
-      showToast('📡 Mengaktifkan sensor pemindai area lantai...');
-      launchSceneViewerFallback();
+      triggerARLaunch();
+    }
+
+    // Attach Explicit Event Listeners for AR Buttons
+    const btnLaunchAR = document.getElementById('btnLaunchAR');
+    if (btnLaunchAR) {
+      btnLaunchAR.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerARLaunch();
+      });
+    }
+
+    const arButtonContainer = document.getElementById('arButtonContainer');
+    if (arButtonContainer) {
+      arButtonContainer.addEventListener('click', (e) => {
+        e.preventDefault();
+        triggerARLaunch();
+      });
     }
 
     // Action Bar Event Listeners
@@ -1801,6 +1865,7 @@
         navigator.serviceWorker.register('./service-worker.js')
           .then((reg) => {
             console.log('[Jurassia AR] Service Worker terpasang aktif (PWA Ready):', reg.scope);
+            reg.update();
           })
           .catch((err) => {
             console.warn('[Jurassia AR] Gagal registrasi Service Worker:', err);
