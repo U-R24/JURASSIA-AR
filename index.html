@@ -319,15 +319,15 @@
     /* Launch AR Button */
     .ar-button-container {
       position: absolute;
-      bottom: 125px;
+      bottom: 130px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 25;
+      z-index: 30;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
-      pointer-events: none;
+      pointer-events: auto;
     }
 
     .ar-launch-button {
@@ -973,17 +973,6 @@
     loading="eager"
     autoplay>
 
-    <!-- AR Launch Button (Slotted to model-viewer, with explicit button & click handlers) -->
-    <div slot="ar-button" class="ar-button-container" id="arButtonContainer">
-      <button class="ar-launch-button" id="btnLaunchAR" type="button">
-        <span>📷</span>
-        <span>Lihat Dino di Ruanganmu (AR)</span>
-      </button>
-      <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.88); padding: 4px 14px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-        🎯 Surface SLAM: Pindai Lantai &amp; Kunci Base Dino
-      </span>
-    </div>
-
     <!-- Real-Time In-Camera Radar Reticle & Base Scanning HUD -->
     <div slot="ar-prompt" class="ar-scanner-hud">
       <div class="ar-target-reticle">
@@ -1000,6 +989,17 @@
       </div>
     </div>
   </model-viewer>
+
+  <!-- AR Launch Button (Always Visible, Unslotted, 100% Reliable for all Dinos) -->
+  <div class="ar-button-container" id="arButtonContainer">
+    <button class="ar-launch-button" id="btnLaunchAR" type="button">
+      <span>📷</span>
+      <span>Lihat Dino di Ruanganmu (AR)</span>
+    </button>
+    <span style="font-size: 0.72rem; color: #166534; background: rgba(255,255,255,0.88); padding: 4px 14px; border-radius: 12px; font-weight: 800; border: 1.5px solid #86efac; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+      🎯 Surface SLAM: Pindai Lantai &amp; Kunci Base Dino
+    </span>
+  </div>
 
   <!-- Bottom Panel: Dinosaur Selection & Controls -->
   <div class="bottom-panel">
@@ -1560,9 +1560,12 @@
     });
 
     // ----------------------------------------------------
-    // ROBUST MULTI-DEVICE AR ENGINE (WebXR + Scene Viewer Intent)
+    // ROBUST MULTI-DEVICE AR ENGINE (WebXR + Google Scene Viewer)
     // ----------------------------------------------------
+    let isLaunchingAR = false;
+
     async function triggerARLaunch() {
+      if (isLaunchingAR) return;
       const dino = DINOSAURS[currentDinoIdx];
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
@@ -1575,48 +1578,62 @@
       }
 
       showToast(`🦖 Membuka kamera AR untuk ${dino.name}...`);
+      isLaunchingAR = true;
+      setTimeout(() => { isLaunchingAR = false; }, 3500);
 
-      // 2. Primary: Native Google model-viewer activateAR()
-      // Directly opens WebXR in mobile Chrome without switching apps (smoothest 60fps experience)
+      // 2. Android: Direct Google Play Services for AR / Scene Viewer launch
+      if (/Android/i.test(navigator.userAgent)) {
+        launchSceneViewerFallback();
+        return;
+      }
+
+      // 3. iOS: Native Safari Quick Look via model-viewer
       if (viewer && typeof viewer.activateAR === 'function') {
         try {
           await viewer.activateAR();
-          console.log('[Jurassia AR] AR session launched via viewer.activateAR()');
-          return;
         } catch (err) {
-          console.warn('[Jurassia AR] viewer.activateAR() tidak dapat langsung dimulai:', err);
+          console.warn('[Jurassia AR] iOS activateAR gagal:', err);
+          showToast('📱 Pastikan menggunakan Safari di iOS untuk membuka mode AR Quick Look.');
         }
-      }
-
-      // 3. Resilient Fallback: Google Scene Viewer Intent for Android
-      if (/Android/i.test(navigator.userAgent)) {
-        launchSceneViewerFallback();
-      } else {
-        showToast('📱 Pastikan menggunakan Safari di iOS untuk membuka mode AR Quick Look.');
       }
     }
 
-    // Universal Scene Viewer Intent Fallback (Samsung, Xiaomi, Vivo, Oppo, Pixel, etc.)
+    // Direct Google Scene Viewer Intent (Targeting com.google.ar.core for Samsung, Xiaomi, Oppo, etc.)
     function launchSceneViewerFallback() {
       const dino = DINOSAURS[currentDinoIdx];
       const modelUrl = new URL(dino.file, window.location.href).href;
       const title = encodeURIComponent(`Dinosaurus ${dino.name} - Jurassia AR`);
       const fallbackUrl = encodeURIComponent(window.location.href);
 
-      // mode=ar_preferred & resizable=true
-      // NOTE: We do NOT force a restrictive single package (com.google.android.googlequicksearchbox)
-      // so Samsung Internet and all Android brands properly dispatch to Google ARCore / Scene Viewer!
-      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+      // 1. Primary ARCore package (Google Play Services for AR on Samsung Galaxy, Xiaomi, Pixel, etc.)
+      const intentArCore = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
 
-      // Safe user-gesture navigation via anchor tag
+      // 2. Secondary fallback for devices routing Scene Viewer through Google Quick Search Box
+      const intentGoogle = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+
+      // Trigger ARCore intent
       const a = document.createElement('a');
-      a.href = intentUrl;
+      a.href = intentArCore;
       a.rel = 'noreferrer';
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         if (document.body.contains(a)) document.body.removeChild(a);
       }, 1000);
+
+      // Secondary fallback after 2s if still visible on page
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          const b = document.createElement('a');
+          b.href = intentGoogle;
+          b.rel = 'noreferrer';
+          document.body.appendChild(b);
+          b.click();
+          setTimeout(() => {
+            if (document.body.contains(b)) document.body.removeChild(b);
+          }, 1000);
+        }
+      }, 2000);
     }
 
     // AR Tracking & Base Anchoring Event Handling
@@ -1635,10 +1652,6 @@
         const cx = window.innerWidth / 2;
         const cy = window.innerHeight / 2;
         spawnBurstParticles(cx, cy);
-      } else if (event.detail.status === 'failed') {
-        console.warn('AR Session failed, attempting Scene Viewer fallback...');
-        showToast('Membuka mode AR kamera...');
-        launchSceneViewerFallback();
       }
     });
 
@@ -1684,9 +1697,10 @@
     document.getElementById('btnJury').addEventListener('click', () => openModal('juryModal'));
 
     // ----------------------------------------------------
-    // INTERACTIVE QUIZ MINI-GAME WITH YAYY SOUND EFFECT
+    // INTERACTIVE QUIZ MINI-GAME WITH YAYY & FAIL SOUND EFFECT
     // ----------------------------------------------------
     const yayyAudio = new Audio('./sounds/yayy.mp3');
+    const failAudio = new Audio('./sounds/FAIL - SOUND EFFECT.mp3');
 
     const QUIZ_QUESTIONS = [
       {
@@ -1724,6 +1738,60 @@
         options: ["Archaeopteryx", "Mosasaurus", "Triceratops"],
         ans: 0,
         dinoId: "archaeopteryx"
+      },
+      {
+        q: "Apakah makanan utama dari dinosaurus raksasa Apatosaurus?",
+        options: ["Daging dinosaurus lain", "Pucuk dedaunan pohon tinggi", "Ikan di sungai"],
+        ans: 1,
+        dinoId: "apatosaurus"
+      },
+      {
+        q: "Bagaimana cara Triceratops melindungi dirinya saat diserang pemangsa?",
+        options: ["Menyeruduk dengan 3 tanduk tajamnya", "Terbang ke atas tebing", "Menyelam ke dalam danau"],
+        ans: 0,
+        dinoId: "triceratops"
+      },
+      {
+        q: "Mengapa gigitan T-Rex dinobatkan sebagai salah satu yang terkuat di daratan purba?",
+        options: ["Giginya beracun", "Sanggup meremukkan tulang mangsa seketika", "Karena T-Rex tidak punya rahang"],
+        ans: 1,
+        dinoId: "trex"
+      },
+      {
+        q: "Bagaimana cara Mosasaurus bernapas saat hidup di dalam samudra purba?",
+        options: ["Memiliki insang seperti ikan", "Mengambil udara ke permukaan dengan paru-paru", "Menyerap udara lewat ekor"],
+        ans: 1,
+        dinoId: "mosasaurus"
+      },
+      {
+        q: "Berapa meter perkiraan panjang tubuh dinosaurus raksasa Apatosaurus?",
+        options: ["22 Meter (Setinggi Gedung!)", "2 Meter (Sebesar kambing)", "50 Meter (Sebesar pesawat)"],
+        ans: 0,
+        dinoId: "apatosaurus"
+      },
+      {
+        q: "Apa ciri khas unik fosil Archaeopteryx yang mirip dengan burung modern?",
+        options: ["Memiliki bulu sayap asli", "Memiliki cangkang kura-kura", "Memiliki tanduk di hidung"],
+        ans: 0,
+        dinoId: "archaeopteryx"
+      },
+      {
+        q: "Berapa meter panjang leher reptil laut purba Thalassomedon?",
+        options: ["6 Meter (Separuh panjang tubuhnya!)", "1 Meter saja", "15 Meter"],
+        ans: 0,
+        dinoId: "thalassomedon"
+      },
+      {
+        q: "Dinosaurus perkasa T-Rex dan Triceratops hidup bersama pada zaman purba...",
+        options: ["Zaman Kapur Akhir", "Zaman Es Modern", "Zaman Karbon"],
+        ans: 0,
+        dinoId: "trex"
+      },
+      {
+        q: "Ekor panjang Apatosaurus sangat kuat dan bisa dicambukkan untuk...",
+        options: ["Memecah kecepatan suara menakuti musuh", "Berenang di laut lepas", "Menggali gua di tanah"],
+        ans: 0,
+        dinoId: "apatosaurus"
       }
     ];
 
@@ -1776,8 +1844,12 @@
           closeModal('quizModal');
         }, 1500);
       } else {
+        // Play FAIL Sound Effect!
+        failAudio.currentTime = 0;
+        failAudio.play().catch(err => console.log(err));
+
         buttons[chosenIdx].classList.add('wrong');
-        feedback.innerHTML = `<span style="color: #ef4444;">Ayo coba lagi, kamu pasti bisa!</span>`;
+        feedback.innerHTML = `<span style="color: #ef4444;">❌ Kurang tepat! Ayo coba lagi, kamu pasti bisa! 💪</span>`;
       }
     }
 
