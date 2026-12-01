@@ -966,12 +966,15 @@
     exposure="1.1"
     environment-image="neutral"
     ar
-    ar-modes="webxr scene-viewer quick-look"
+    ar-modes="scene-viewer webxr quick-look"
     ar-placement="floor"
     ar-scale="auto"
     camera-orbit="0deg 75deg 105%"
     loading="eager"
     autoplay>
+
+    <!-- Hidden slotted button to enable model-viewer internal AR subsystems -->
+    <button slot="ar-button" id="hiddenArSlotBtn" style="display: none;" aria-hidden="true"></button>
 
     <!-- Real-Time In-Camera Radar Reticle & Base Scanning HUD -->
     <div slot="ar-prompt" class="ar-scanner-hud">
@@ -1560,16 +1563,12 @@
     });
 
     // ----------------------------------------------------
-    // ROBUST MULTI-DEVICE AR ENGINE (WebXR + Google Scene Viewer)
+    // ROBUST HIGH-EFFICIENCY AR ENGINE
     // ----------------------------------------------------
-    let isLaunchingAR = false;
-
     async function triggerARLaunch() {
-      if (isLaunchingAR) return;
-      const dino = DINOSAURS[currentDinoIdx];
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-      // 1. Desktop check: guide user to scan QR Code with smartphone
+      // 1. Desktop: Direct to QR Modal for mobile camera scanning
       if (!isMobile) {
         showToast('📱 Mode AR memerlukan kamera HP atau Tablet. Silakan scan QR Code ini!');
         const btnQR = document.getElementById('btnQR');
@@ -1577,12 +1576,19 @@
         return;
       }
 
+      const dino = DINOSAURS[currentDinoIdx];
       showToast(`🦖 Membuka kamera AR untuk ${dino.name}...`);
-      isLaunchingAR = true;
-      setTimeout(() => { isLaunchingAR = false; }, 3500);
 
-      // 2. Android: Direct Google Play Services for AR / Scene Viewer launch
+      // 2. Android: Priority to model-viewer activateAR() with instant Scene Viewer Intent fallback
       if (/Android/i.test(navigator.userAgent)) {
+        if (viewer && typeof viewer.activateAR === 'function') {
+          try {
+            await viewer.activateAR();
+            return;
+          } catch (err) {
+            console.warn('[Jurassia AR] activateAR() fallback to native intent:', err);
+          }
+        }
         launchSceneViewerFallback();
         return;
       }
@@ -1598,42 +1604,18 @@
       }
     }
 
-    // Direct Google Scene Viewer Intent (Targeting com.google.ar.core for Samsung, Xiaomi, Oppo, etc.)
+    // Official Google Scene Viewer Intent for Android
     function launchSceneViewerFallback() {
       const dino = DINOSAURS[currentDinoIdx];
       const modelUrl = new URL(dino.file, window.location.href).href;
       const title = encodeURIComponent(`Dinosaurus ${dino.name} - Jurassia AR`);
       const fallbackUrl = encodeURIComponent(window.location.href);
 
-      // 1. Primary ARCore package (Google Play Services for AR on Samsung Galaxy, Xiaomi, Pixel, etc.)
-      const intentArCore = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
+      // Official Google Scene Viewer Intent targeting Google App package (com.google.android.googlequicksearchbox)
+      const intentUrl = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
 
-      // 2. Secondary fallback for devices routing Scene Viewer through Google Quick Search Box
-      const intentGoogle = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(modelUrl)}&mode=ar_preferred&title=${title}&resizable=true#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${fallbackUrl};end;`;
-
-      // Trigger ARCore intent
-      const a = document.createElement('a');
-      a.href = intentArCore;
-      a.rel = 'noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        if (document.body.contains(a)) document.body.removeChild(a);
-      }, 1000);
-
-      // Secondary fallback after 2s if still visible on page
-      setTimeout(() => {
-        if (document.visibilityState === 'visible') {
-          const b = document.createElement('a');
-          b.href = intentGoogle;
-          b.rel = 'noreferrer';
-          document.body.appendChild(b);
-          b.click();
-          setTimeout(() => {
-            if (document.body.contains(b)) document.body.removeChild(b);
-          }, 1000);
-        }
-      }, 2000);
+      // Direct synchronous navigation
+      window.location.href = intentUrl;
     }
 
     // AR Tracking & Base Anchoring Event Handling
