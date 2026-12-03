@@ -1,78 +1,67 @@
-// JURASSIA AR - High-Performance Service Worker v12 (Ultra-Fast Load & Offline Caching)
-const CACHE_NAME = 'jurassia-ar-v12';
+// JURASSIA AR - High-Performance Service Worker v13 (Instant Updates + Offline 3D/Audio Cache)
+const CACHE_NAME = 'jurassia-ar-v13';
 
-// 1. Critical App Shell only (Pre-cached <30ms without choking bandwidth)
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json'
 ];
 
-// Install: Cache ONLY lightweight shell assets (<100KB)
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Jurassia SW] Instant install: caching app shell...');
-      return cache.addAll(SHELL_ASSETS).catch((err) => {
-        console.warn('[Jurassia SW] Shell warning:', err);
-      });
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(SHELL_ASSETS).catch((err) => {
+        console.warn('[Jurassia SW] Shell cache warning:', err);
+      }))
+      .then(() => self.skipWaiting())
   );
 });
 
-// Activate: Immediately purge all old versions from device memory
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            console.log('[Jurassia SW] Removing outdated cache:', key);
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch: Network-First for HTML documents (instant latest updates), Cache-First for 3D GLB & Media
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  if (!req.url.startsWith('http')) return;
+  if (req.headers.has('range')) return;
 
-  // 1. HTML documents: Fetch network first so updates are immediate, fallback to cache when offline
-  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
+  // 1. HTML navigations: Network-First so fixes arrive immediately, offline fallback to cached shell
+  if (req.mode === 'navigate' || req.destination === 'document') {
     event.respondWith(
-      fetch(event.request)
+      fetch(req)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
           }
           return networkResponse;
         })
-        .catch(() => caches.match('./index.html') || caches.match(event.request))
+        .catch(async () => {
+          return (await caches.match('./index.html')) || (await caches.match(req));
+        })
     );
     return;
   }
 
-  // 2. Heavy 3D Models & Audio & Images: Cache-first for instant 0ms responses
+  // 2. Heavy 3D GLB Models, Audio & Images: Cache-First for instant response
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+    caches.match(req).then((cachedResponse) => {
+      if (cachedResponse) return cachedResponse;
 
-      return fetch(event.request).then((networkResponse) => {
+      return fetch(req).then((networkResponse) => {
         if (!networkResponse || networkResponse.status !== 200) {
           return networkResponse;
         }
-
-        const responseClone = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseClone);
-        });
-
+        const clone = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         return networkResponse;
       });
     })
