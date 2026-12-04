@@ -1897,21 +1897,6 @@
     let arTargetY = 10;
     let arIsVisible = true;
 
-    function applyWebXRScale() {
-      if (!viewer || typeof viewer.getDimensions !== 'function') return;
-      const dims = viewer.getDimensions();
-      const maxDim = Math.max(dims.x || 0, dims.y || 0, dims.z || 0);
-      if (maxDim > 2.2) {
-        const s = +(1.6 / maxDim).toFixed(5);
-        viewer.scale = `${s} ${s} ${s}`;
-      } else if (maxDim > 0 && maxDim < 0.6) {
-        const s = +(1.0 / maxDim).toFixed(4);
-        viewer.scale = `${s} ${s} ${s}`;
-      } else {
-        viewer.scale = '1 1 1';
-      }
-    }
-
     function launchAR(preferMode = 'auto') {
       const dino = DINOSAURS[currentDinoIdx];
 
@@ -1940,11 +1925,11 @@
         return;
       }
 
-      // 4. Android Chrome WITH confirmed WebXR immersive-ar: Try WebXR with normalized scale + automatic watchdog fallback
+      // 4. Android Chrome WITH confirmed WebXR immersive-ar: Try WebXR with automatic watchdog fallback
       if (IS_ANDROID && isWebXRSupported && preferMode === 'auto' && typeof viewer.activateAR === 'function') {
         showToast(`🦖 Mengaktifkan WebXR AR untuk ${dino.name}...`);
         viewer.setAttribute('ar-modes', 'webxr');
-        applyWebXRScale();
+        viewer.scale = '1 1 1';
 
         clearTimeout(webxrWatchdog);
         let sessionStarted = false;

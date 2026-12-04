@@ -1,5 +1,5 @@
-// JURASSIA AR - High-Performance Service Worker v15 (Instant Updates + Offline 3D/Audio Cache)
-const CACHE_NAME = 'jurassia-ar-v15';
+// JURASSIA AR - High-Performance Service Worker v16 (Instant Updates + Offline 3D/Audio Cache)
+const CACHE_NAME = 'jurassia-ar-v16';
 
 const SHELL_ASSETS = [
   './',
