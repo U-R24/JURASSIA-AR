@@ -175,7 +175,7 @@
       outline: none;
       position: relative;
       z-index: 2;
-      transition: transform 0.12s ease-out;
+      will-change: transform;
     }
 
     model-viewer::part(default-ar-button) {
@@ -1240,8 +1240,8 @@
           <button class="ar-nav-arrow" id="btnArNextDino" type="button" aria-label="Dino Berikutnya">▶</button>
         </div>
         <button class="ar-hud-btn primary" id="btnArSnapshot" type="button">📸 Foto AR</button>
-        <button class="ar-hud-btn active" id="btnArGyro" type="button">🧭 Gyro: ON</button>
-        <button class="ar-hud-btn" id="btnArRescan" type="button">🎯 Tengah</button>
+        <button class="ar-hud-btn active" id="btnArGyro" type="button">🧭 Lock: ON</button>
+        <button class="ar-hud-btn" id="btnArRescan" type="button">🎯 Kunci di Sini</button>
         <button class="ar-hud-btn" id="btnArSceneViewer" type="button" style="display:none;">⚡ ARCore</button>
       </div>
     </div>
@@ -1708,6 +1708,20 @@
       const dino = DINOSAURS[currentDinoIdx];
       narratorAudio.pause();
       playClip(roarAudio, dino.sound, `🔊 ROWR! ${dino.name} bersuara!`, `🔊 ROWR! ${dino.name} Meraung!`);
+
+      const anims = viewer.availableAnimations || [];
+      const roarAnim = anims.find(a => a.toLowerCase().includes('roar'));
+      if (roarAnim && viewer.animationName !== roarAnim) {
+        const prevAnim = viewer.animationName || anims[0];
+        viewer.animationName = roarAnim;
+        viewer.play();
+        setTimeout(() => {
+          if (DINOSAURS[currentDinoIdx].id === dino.id) {
+            viewer.animationName = prevAnim;
+            viewer.play();
+          }
+        }, 2200);
+      }
     }
 
     function speakCurrentDino() {
@@ -1865,11 +1879,21 @@
     let isUserDraggingViewer = false;
     let wasAutoRotateEnabled = true;
     let webxrWatchdog = null;
-    let gyroBaseAlpha = null;
-    let gyroBaseBeta = null;
     let arBaseTheta = 0;
     let arBasePhi = 78;
     let arOrbitRadius = 115;
+    let arVerticalOffset = 10;
+
+    // 3D World-Space Anchor Vectors for Camera AR
+    let arAnchorWorld = null;
+    let arAnchorThetaBase = 0;
+    let arLatestDeviceAngles = null;
+    let arRenderFrameId = null;
+    let arSmoothX = 0;
+    let arSmoothY = 10;
+    let arTargetX = 0;
+    let arTargetY = 10;
+    let arIsVisible = true;
 
     function applyWebXRScale() {
       if (!viewer || typeof viewer.getDimensions !== 'function') return;
@@ -2016,9 +2040,19 @@
         arBaseTheta = 0;
         arBasePhi = 78;
         arOrbitRadius = 115;
+        arVerticalOffset = 10;
+        arSmoothX = 0;
+        arSmoothY = arVerticalOffset;
+        arTargetX = 0;
+        arTargetY = arVerticalOffset;
+        arAnchorWorld = null;
+        arLatestDeviceAngles = null;
+
         document.getElementById('arSizeSlider').value = '115';
         document.getElementById('arHeightSlider').value = '10';
-        viewer.style.transform = 'translateY(10px)';
+        viewer.style.transform = `translate3d(0px, ${arVerticalOffset}px, 0)`;
+        viewer.style.opacity = '1';
+        viewer.style.pointerEvents = 'auto';
         viewer.cameraOrbit = `${arBaseTheta}deg ${arBasePhi}deg ${arOrbitRadius}%`;
         viewer.cameraTarget = 'auto auto auto';
 
@@ -2032,6 +2066,7 @@
 
         runFloorScanLockEffect();
         startGyroTracking();
+        startArRenderLoop();
       } catch (err) {
         console.warn('[Jurassia AR] Camera AR error:', err);
         stopCameraStreamOnly();
@@ -2058,9 +2093,9 @@
         if (!isCameraARActive) return;
         guide.classList.remove('scanning');
         guide.classList.add('locked');
-        statusText.textContent = 'KAMERA AR AKTIF';
-        showToast(`🎯 ${DINOSAURS[currentDinoIdx].name} siap di ruanganmu! Geser untuk putar.`);
-      }, 1000);
+        statusText.textContent = 'BASE TERKUNCI';
+        showToast(`🎯 ${DINOSAURS[currentDinoIdx].name} terkunci di tempat! Arahkan kamera ke sekitar.`);
+      }, 900);
     }
 
     function stopCameraStreamOnly() {
@@ -2075,12 +2110,20 @@
     function stopUniversalCameraAR() {
       if (!isCameraARActive) return;
       isCameraARActive = false;
+      cancelAnimationFrame(arRenderFrameId);
+      arRenderFrameId = null;
       stopGyroTracking();
       stopCameraStreamOnly();
 
       document.body.classList.remove('camera-ar-active');
-      document.getElementById('arSurfaceFloorGuide').classList.remove('scanning', 'locked');
+      const guide = document.getElementById('arSurfaceFloorGuide');
+      guide.classList.remove('scanning', 'locked');
+      guide.style.transform = '';
+      guide.style.opacity = '';
+
       viewer.style.transform = '';
+      viewer.style.opacity = '';
+      viewer.style.pointerEvents = '';
       viewer.scale = '1 1 1';
       viewer.cameraOrbit = '0deg 75deg 105%';
       viewer.cameraTarget = 'auto auto auto';
@@ -2091,29 +2134,133 @@
       }
     }
 
-    // Gyroscope Orientation Fusion (Smooth Parallax without Fighting User Touch)
-    function handleDeviceOrientation(e) {
-      if (!isCameraARActive || !isGyroEnabled || isUserDraggingViewer) return;
-      if (e.alpha === null || e.beta === null) return;
+    // ----------------------------------------------------
+    // 3D WORLD-SPACE SPATIAL ANCHORING (ZERO GIMBAL LOCK)
+    // ----------------------------------------------------
+    function getDeviceBasis(alphaDeg, betaDeg, gammaDeg) {
+      const degToRad = Math.PI / 180;
+      const a = (alphaDeg || 0) * degToRad;
+      const b = (betaDeg || 0) * degToRad;
+      const g = (gammaDeg || 0) * degToRad;
 
-      if (gyroBaseAlpha === null || gyroBaseBeta === null) {
-        gyroBaseAlpha = e.alpha;
-        gyroBaseBeta = e.beta;
-        return;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const cb = Math.cos(b), sb = Math.sin(b);
+      const cg = Math.cos(g), sg = Math.sin(g);
+
+      // Device local axes in world frame (W3C Z-X'-Y'' intrinsic Euler)
+      let rx = ca * cg - sa * sb * sg;
+      let ry = sa * cg + ca * sb * sg;
+      let rz = -cb * sg;
+
+      let ux = -sa * cb;
+      let uy = ca * cb;
+      let uz = sb;
+
+      // Rear camera looks along device -Z
+      const fx = -(ca * sg + sa * sb * cg);
+      const fy = -(sa * sg - ca * sb * cg);
+      const fz = -(cb * cg);
+
+      // Adjust screen right/up for landscape orientation if rotated
+      const screenAngle = ((window.screen && window.screen.orientation && window.screen.orientation.angle) || 0) * degToRad;
+      if (screenAngle !== 0) {
+        const cs = Math.cos(-screenAngle), ss = Math.sin(-screenAngle);
+        const nrx = rx * cs - ux * ss;
+        const nry = ry * cs - uy * ss;
+        const nrz = rz * cs - uz * ss;
+        const nux = rx * ss + ux * cs;
+        const nuy = ry * ss + uy * cs;
+        const nuz = rz * ss + uz * cs;
+        rx = nrx; ry = nry; rz = nrz;
+        ux = nux; uy = nuy; uz = nuz;
       }
 
-      // Shortest signed angle difference for 0..360 wrap-around
-      let dAlpha = ((e.alpha - gyroBaseAlpha + 540) % 360) - 180;
-      let dBeta = e.beta - gyroBaseBeta;
+      return {
+        right: { x: rx, y: ry, z: rz },
+        up: { x: ux, y: uy, z: uz },
+        forward: { x: fx, y: fy, z: fz }
+      };
+    }
 
-      const theta = arBaseTheta - dAlpha * 0.65;
-      const phi = Math.min(96, Math.max(45, arBasePhi - dBeta * 0.45));
-      viewer.cameraOrbit = `${theta.toFixed(1)}deg ${phi.toFixed(1)}deg ${arOrbitRadius}%`;
+    function dot3(a, b) {
+      return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    function handleDeviceOrientation(e) {
+      if (!isCameraARActive || e.alpha === null || e.beta === null) return;
+      arLatestDeviceAngles = {
+        alpha: e.alpha,
+        beta: e.beta,
+        gamma: e.gamma === null ? 0 : e.gamma
+      };
+
+      if (!arAnchorWorld) {
+        const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
+        arAnchorWorld = { ...basis.forward };
+        arAnchorThetaBase = arBaseTheta;
+      }
+    }
+
+    function startArRenderLoop() {
+      cancelAnimationFrame(arRenderFrameId);
+
+      const tick = () => {
+        if (!isCameraARActive) return;
+
+        const guide = document.getElementById('arSurfaceFloorGuide');
+
+        if (isGyroEnabled && arAnchorWorld && arLatestDeviceAngles && !isUserDraggingViewer) {
+          const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
+          const xCam = dot3(arAnchorWorld, basis.right);
+          const yCam = dot3(arAnchorWorld, basis.up);
+          const zCam = dot3(arAnchorWorld, basis.forward);
+
+          if (zCam > 0.14) {
+            arIsVisible = true;
+            const focal = (window.innerHeight * 0.5) / Math.tan(28 * Math.PI / 180);
+            arTargetX = (xCam / zCam) * focal;
+            arTargetY = -(yCam / zCam) * focal + arVerticalOffset;
+
+            // Update 3D viewing angle naturally as camera pans around the anchored point
+            const relAzimuth = Math.atan2(xCam, zCam) * (180 / Math.PI);
+            const relElev = Math.asin(Math.max(-0.85, Math.min(0.85, yCam))) * (180 / Math.PI);
+            const theta = arAnchorThetaBase - relAzimuth;
+            const phi = Math.min(98, Math.max(40, arBasePhi + relElev * 0.55));
+            viewer.cameraOrbit = `${theta.toFixed(1)}deg ${phi.toFixed(1)}deg ${arOrbitRadius}%`;
+          } else {
+            arIsVisible = false;
+          }
+        } else if (!isGyroEnabled) {
+          arIsVisible = true;
+          arTargetX = 0;
+          arTargetY = arVerticalOffset;
+        }
+
+        // Smooth 60fps exponential damping
+        arSmoothX += (arTargetX - arSmoothX) * 0.28;
+        arSmoothY += (arTargetY - arSmoothY) * 0.28;
+
+        if (arIsVisible) {
+          viewer.style.opacity = '1';
+          viewer.style.pointerEvents = 'auto';
+          viewer.style.transform = `translate3d(${arSmoothX.toFixed(1)}px, ${arSmoothY.toFixed(1)}px, 0)`;
+          guide.style.opacity = '';
+          guide.style.transform = `translate(calc(-50% + ${arSmoothX.toFixed(1)}px), calc(-50% + ${arSmoothY.toFixed(1)}px)) perspective(320px) rotateX(68deg)`;
+        } else {
+          viewer.style.opacity = '0';
+          viewer.style.pointerEvents = 'none';
+          guide.style.opacity = '0';
+        }
+
+        arRenderFrameId = requestAnimationFrame(tick);
+      };
+
+      arRenderFrameId = requestAnimationFrame(tick);
     }
 
     function startGyroTracking() {
-      gyroBaseAlpha = null;
-      gyroBaseBeta = null;
+      arAnchorWorld = null;
+      arLatestDeviceAngles = null;
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then((state) => {
           if (state === 'granted') {
@@ -2127,8 +2274,8 @@
 
     function stopGyroTracking() {
       window.removeEventListener('deviceorientation', handleDeviceOrientation);
-      gyroBaseAlpha = null;
-      gyroBaseBeta = null;
+      arAnchorWorld = null;
+      arLatestDeviceAngles = null;
     }
 
     viewer.addEventListener('pointerdown', () => {
@@ -2142,9 +2289,12 @@
         if (orbit) {
           arBaseTheta = (orbit.theta * 180) / Math.PI;
           arBasePhi = (orbit.phi * 180) / Math.PI;
+          if (arAnchorWorld && arLatestDeviceAngles) {
+            const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
+            const relAz = Math.atan2(dot3(arAnchorWorld, basis.right), dot3(arAnchorWorld, basis.forward)) * (180 / Math.PI);
+            arAnchorThetaBase = arBaseTheta + relAz;
+          }
         }
-        gyroBaseAlpha = null;
-        gyroBaseBeta = null;
       }
     });
 
@@ -2161,24 +2311,24 @@
     });
 
     document.getElementById('arSizeSlider').addEventListener('input', (e) => {
-      // Invert slider intuition: right = bigger dinosaur (smaller orbit radius %)
       const sliderVal = Number(e.target.value);
       arOrbitRadius = 240 - sliderVal;
       viewer.cameraOrbit = `${arBaseTheta}deg ${arBasePhi}deg ${arOrbitRadius}%`;
     });
 
     document.getElementById('arHeightSlider').addEventListener('input', (e) => {
-      viewer.style.transform = `translateY(${Number(e.target.value)}px)`;
+      arVerticalOffset = Number(e.target.value);
     });
 
     document.getElementById('btnArGyro').addEventListener('click', (e) => {
       isGyroEnabled = !isGyroEnabled;
       const btn = e.currentTarget;
       btn.classList.toggle('active', isGyroEnabled);
-      btn.textContent = isGyroEnabled ? '🧭 Gyro: ON' : '🧭 Gyro: OFF';
-      if (isGyroEnabled) {
-        gyroBaseAlpha = null;
-        gyroBaseBeta = null;
+      btn.textContent = isGyroEnabled ? '🧭 Lock: ON' : '🧭 Lock: OFF';
+      if (isGyroEnabled && arLatestDeviceAngles) {
+        const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
+        arAnchorWorld = { ...basis.forward };
+        arAnchorThetaBase = arBaseTheta;
       }
     });
 
@@ -2186,12 +2336,22 @@
       arBaseTheta = 0;
       arBasePhi = 78;
       arOrbitRadius = 115;
+      arVerticalOffset = 10;
+      arSmoothX = 0;
+      arSmoothY = arVerticalOffset;
+      arTargetX = 0;
+      arTargetY = arVerticalOffset;
       document.getElementById('arSizeSlider').value = '115';
       document.getElementById('arHeightSlider').value = '10';
-      viewer.style.transform = 'translateY(10px)';
       viewer.cameraOrbit = '0deg 78deg 115%';
-      gyroBaseAlpha = null;
-      gyroBaseBeta = null;
+
+      if (arLatestDeviceAngles) {
+        const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
+        arAnchorWorld = { ...basis.forward };
+        arAnchorThetaBase = 0;
+      } else {
+        arAnchorWorld = null;
+      }
       runFloorScanLockEffect();
     });
 
