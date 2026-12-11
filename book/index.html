@@ -1267,10 +1267,6 @@
         };
         img.src = attempt > 1 ? `${PAGE_URLS[idx]}?r=${attempt}` : PAGE_URLS[idx];
       });
-    };
-        img.onerror = () => resolve();
-        img.src = PAGE_URLS[idx];
-      });
     }
 
     async function loadAllPages() {
