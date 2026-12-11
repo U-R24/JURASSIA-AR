@@ -1,20 +1,13 @@
-// JURASSIA AR & Book - High-Performance Service Worker v40 (Instant Updates + 100% Offline Book & AR)
-const CACHE_NAME = 'jurassia-ar-v40';
+// JURASSIA AR & Book - High-Performance Service Worker v41 (Zero Bandwidth Contention + Offline Cache)
+const CACHE_NAME = 'jurassia-ar-v41';
 
-const BOOK_PAGES = Array.from({ length: 18 }, (_, i) => {
-  const num = String(i + 1).padStart(2, '0');
-  return `./book/pages/page-${num}.jpg`;
-});
-
+// Only precache lightweight app shell (~150KB) so active dino GLB / book cover gets 100% bandwidth!
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './book/',
-  './book/index.html',
-  './jurassia_optimized_models/trex.glb',
-  'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js',
-  ...BOOK_PAGES
+  './book/index.html'
 ];
 
 self.addEventListener('install', (event) => {

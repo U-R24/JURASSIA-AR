@@ -179,6 +179,7 @@
       will-change: transform;
     }
 
+    model-viewer::part(default-progress-bar) { display: none !important; }
     model-viewer::part(default-ar-button) {
       display: none;
     }
@@ -1269,6 +1270,7 @@
     autoplay>
 
     <button slot="ar-button" id="hiddenArSlotBtn" style="display: none;" aria-hidden="true" tabindex="-1"></button>
+    <div slot="progress-bar" style="display: none;"></div>
 
     <!-- Real-Time In-Camera Radar Reticle & Base Scanning HUD -->
     <div slot="ar-prompt" class="ar-scanner-hud">
@@ -1764,7 +1766,7 @@
       loadingSubtext.textContent = `Menyiapkan petualangan 3D AR... 20%`;
 
       clearTimeout(loadSafetyTimer);
-      loadSafetyTimer = setTimeout(stopLoadingAnimation, 3500);
+      loadSafetyTimer = setTimeout(stopLoadingAnimation, 25000);
     }
 
     function stopLoadingAnimation() {
@@ -1815,7 +1817,7 @@
       const pct = Math.round(e.detail.totalProgress * 100);
       progressBarFill.style.width = `${pct}%`;
       loadingSubtext.textContent = `Mengunduh 3D ${DINOSAURS[currentDinoIdx].name}: ${pct}%`;
-      if (pct >= 75) stopLoadingAnimation();
+      if (pct >= 100 && viewer.loaded) stopLoadingAnimation();
     });
 
     viewer.addEventListener('load', () => {

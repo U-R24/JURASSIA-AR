@@ -1248,41 +1248,38 @@
       renderBook();
     }
 
-    function loadAllPages() {
-      let loadedCount = 0;
-      let coverDone = false;
-
-      const markCoverDone = () => {
-        if (coverDone) return;
-        coverDone = true;
-        loadFill.style.width = '100%';
-        loadStatus.textContent = 'Siap dibaca!';
-        renderBook();
-        setTimeout(() => loadScreen.classList.add('hide'), 150);
-      };
-
-      PAGE_URLS.forEach((url, idx) => {
+    function loadSinglePage(idx) {
+      return new Promise((resolve) => {
+        if (pageImages[idx]) { resolve(); return; }
         const img = new Image();
         img.onload = () => {
           pageImages[idx] = img;
-          loadedCount++;
-          if (idx === 0) markCoverDone();
-          if (loadedCount >= TOTAL_PAGES) {
-            offlineBadge.textContent = '✅ Siap Offline';
-          }
           if (!curl) renderBook();
+          resolve();
         };
-        img.onerror = () => {
-          loadedCount++;
-          if (idx === 0) markCoverDone();
-          if (loadedCount >= TOTAL_PAGES) {
-            offlineBadge.textContent = '✅ Siap Offline';
-          }
-        };
-        img.src = url;
+        img.onerror = () => resolve();
+        img.src = PAGE_URLS[idx];
       });
+    }
 
-      setTimeout(markCoverDone, 1400);
+    async function loadAllPages() {
+      loadFill.style.width = '35%';
+      loadStatus.textContent = 'Memuat sampul buku JURASSIA...';
+
+      // 1. Load cover (page 1) FIRST with 100% bandwidth so it is NEVER blank!
+      await loadSinglePage(0);
+      loadFill.style.width = '100%';
+      loadStatus.textContent = 'Siap dibaca!';
+      renderBook();
+      setTimeout(() => loadScreen.classList.add('hide'), 120);
+
+      // 2. Load remaining pages sequentially (2 at a time) for smooth offline caching
+      for (let i = 1; i < TOTAL_PAGES; i += 2) {
+        const batch = [loadSinglePage(i)];
+        if (i + 1 < TOTAL_PAGES) batch.push(loadSinglePage(i + 1));
+        await Promise.all(batch);
+      }
+      offlineBadge.textContent = '✅ Siap Offline';
     }
 
     window.addEventListener('resize', () => {
