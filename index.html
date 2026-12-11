@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -11,6 +11,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦖</text></svg>" />
   <!-- Ultra-Fast Preload Engine -->
   <link rel="modulepreload" href="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js" />
+  <link rel="preload" as="fetch" crossorigin href="./jurassia_optimized_models/trex.glb" />
   <!-- Google model-viewer untuk 3D, WebXR & iOS Quick Look -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <!-- QR Code Generator -->
@@ -1763,7 +1764,7 @@
       loadingSubtext.textContent = `Menyiapkan petualangan 3D AR... 20%`;
 
       clearTimeout(loadSafetyTimer);
-      loadSafetyTimer = setTimeout(stopLoadingAnimation, 12000);
+      loadSafetyTimer = setTimeout(stopLoadingAnimation, 3500);
     }
 
     function stopLoadingAnimation() {
@@ -1814,7 +1815,7 @@
       const pct = Math.round(e.detail.totalProgress * 100);
       progressBarFill.style.width = `${pct}%`;
       loadingSubtext.textContent = `Mengunduh 3D ${DINOSAURS[currentDinoIdx].name}: ${pct}%`;
-      if (pct >= 99) stopLoadingAnimation();
+      if (pct >= 75) stopLoadingAnimation();
     });
 
     viewer.addEventListener('load', () => {

@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>JURASSIA — Buku Cerita Interaktif 3D</title>
+  <link rel="manifest" href="../manifest.json" />
+  <meta name="theme-color" content="#38bdf8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sky-top: #bae6fd;
+      --meadow-mid: #dcfce7;
+      --sun-warm: #fef9c3;
+      --emerald: #059669;
+      --glass-light: rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(16, 185, 129, 0.25);
+      --text-main: #064e3b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background:
+        radial-gradient(circle at 12% 16%, rgba(253, 224, 71, 0.55) 0%, transparent 38%),
+        radial-gradient(circle at 88% 20%, rgba(56, 189, 248, 0.42) 0%, transparent 42%),
+        radial-gradient(circle at 80% 85%, rgba(74, 222, 128, 0.35) 0%, transparent 45%),
+        linear-gradient(160deg, var(--sky-top) 0%, var(--meadow-mid) 52%, var(--sun-warm) 100%);
+      color: var(--text-main);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 58px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--glass-light);
+      backdrop-filter: blur(14px);
+      border-bottom: 2px solid var(--glass-border);
+      box-shadow: 0 4px 16px rgba(6, 95, 70, 0.08);
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-badge {
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      display: grid; place-items: center;
+      font-size: 1.3rem;
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.3);
+      flex-shrink: 0;
+    }
+    .brand-text h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.4px;
+      color: #065f46;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .brand-text span {
+      font-size: 0.72rem;
+      color: #0d9488;
+      font-weight: 800;
+      display: block;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(5, 150, 105, 0.22);
+      background: #ffffff;
+      color: #065f46;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 5px rgba(6, 95, 70, 0.06);
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .tool-btn:hover { background: #ecfdf5; border-color: #10b981; }
+    .tool-btn:active { transform: scale(0.95); }
+    .tool-btn.ar-cta {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fed7aa;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+    }
+    .tool-btn.ar-cta:hover { filter: brightness(1.06); }
+
+    .offline-pill {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: #d1fae5;
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    /* Short Landscape Phone: maximize vertical height for book readability! */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .topbar {
+        height: 0;
+        padding: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        pointer-events: none;
+      }
+      .topbar .brand {
+        position: fixed;
+        top: 6px; left: 8px;
+        background: rgba(255, 255, 255, 0.86);
+        backdrop-filter: blur(8px);
+        padding: 3px 9px 3px 4px;
+        border-radius: 999px;
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        pointer-events: auto;
+      }
+      .brand-badge { width: 24px; height: 24px; font-size: 0.9rem; border-radius: 8px; }
+      .brand-text h1 { font-size: 0.85rem; }
+      .brand-text span, .offline-pill { display: none; }
+      .topbar .toolbar {
+        position: fixed;
+        top: 6px; right: 8px;
+        pointer-events: auto;
+        gap: 5px;
+      }
+      .topbar .tool-btn { height: 28px; padding: 0 8px; font-size: 0.74rem; border-radius: 999px; }
+
+      .bottombar {
+        height: auto;
+        width: fit-content;
+        left: 50%;
+        right: auto;
+        bottom: 6px;
+        transform: translateX(-50%);
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1.5px solid var(--glass-border);
+        gap: 6px;
+      }
+      #pageSlider, .bottombar .hide-sm { display: none; }
+      .bottombar .tool-btn { height: 26px; padding: 0 8px; font-size: 0.74rem; border-radius: 999px; }
+      .page-pill { font-size: 0.72rem; padding: 2px 9px; }
+      .stage-wrap { top: 4px !important; bottom: 4px !important; }
+      .nav-side-btn { width: 30px; height: 44px; font-size: 0.9rem; opacity: 0.85; }
+    }
+
+    @media (max-width: 640px) {
+      .brand-text span, .offline-pill, .hide-sm { display: none; }
+      .tool-btn { padding: 0 10px; font-size: 0.8rem; }
+    }
+
+    /* Book Stage */
+    .stage-wrap {
+      position: fixed;
+      top: 58px;
+      bottom: 60px;
+      left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    #bookCenterWrap {
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #bookViewport {
+      transform-origin: center center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #curlCanvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #curlCanvas:active { cursor: grabbing; }
+
+    /* Side Arrow Buttons */
+    .nav-side-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px; height: 58px;
+      border-radius: 14px;
+      border: 2px solid rgba(16, 185, 129, 0.28);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      color: #059669;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(6, 95, 70, 0.14);
+      transition: background 0.15s, transform 0.15s;
+    }
+    .nav-side-btn:hover { background: #ecfdf5; border-color: #10b981; }
+    .nav-side-btn:active { transform: translateY(-50%) scale(0.94); }
+    #btnPrevSide { left: 10px; }
+    #btnNextSide { right: 10px; }
+    @media (max-width: 819px) {
+      .nav-side-btn { width: 32px; height: 46px; font-size: 0.95rem; opacity: 0.92; }
+      #btnPrevSide { left: 5px; }
+      #btnNextSide { right: 5px; }
+    }
+
+    /* Bottom Bar */
+    .bottombar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 60px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--glass-light);
+      backdrop-filter: blur(14px);
+      border-top: 2px solid var(--glass-border);
+      box-shadow: 0 -4px 16px rgba(6, 95, 70, 0.08);
+      z-index: 40;
+    }
+
+    .page-pill {
+      background: #fef3c7;
+      border: 1.5px solid #fcd34d;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: #92400e;
+      white-space: nowrap;
+    }
+
+    #pageSlider {
+      width: min(320px, 42vw);
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    /* Loading Overlay */
+    #loadingScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(155deg, #bae6fd 0%, #dcfce7 55%, #fef9c3 100%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+    #loadingScreen.hide { opacity: 0; pointer-events: none; }
+
+    .dino-loader-emoji {
+      font-size: 3.6rem;
+      animation: bounceDino 1s ease-in-out infinite alternate;
+    }
+    @keyframes bounceDino {
+      from { transform: translateY(0) rotate(-4deg); }
+      to { transform: translateY(-12px) rotate(4deg); }
+    }
+    .progress-track {
+      width: min(300px, 80vw);
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      overflow: hidden;
+      border: 2px solid #6ee7b7;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 45%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #fbbf24, #f97316);
+      transition: width 0.2s ease;
+    }
+
+    /* AR Modal */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 78, 59, 0.45);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .drawer-overlay.open { display: flex; }
+
+    .drawer-box {
+      width: min(720px, 95vw);
+      max-height: 84vh;
+      background: #ffffff;
+      border: 3px solid #6ee7b7;
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(6, 78, 59, 0.25);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-head h2 {
+      font-family: 'Fredoka', sans-serif;
+      color: #065f46;
+      font-size: 1.25rem;
+    }
+
+    .ar-dino-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .ar-dino-link {
+      text-decoration: none;
+      background: linear-gradient(145deg, #ecfdf5, #fefce8);
+      border: 2px solid #a7f3d0;
+      border-radius: 16px;
+      padding: 14px;
+      color: #065f46;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-weight: 900;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .ar-dino-link:hover {
+      transform: translateY(-3px);
+      border-color: #f59e0b;
+      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.2);
+    }
+    .ar-dino-link .icon { font-size: 2.2rem; }
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loadingScreen">
+    <div class="dino-loader-emoji">🦖📖</div>
+    <h2 style="font-family: 'Fredoka', sans-serif; color: #065f46; font-size: 1.5rem;">Membuka Buku Cerita JURASSIA...</h2>
+    <div class="progress-track"><div class="progress-fill" id="loadFill"></div></div>
+    <p id="loadStatus" style="font-size: 0.9rem; color: #047857; font-weight: 800;">Menyiapkan sampul buku ceria...</p>
+  </div>
+
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🦕</div>
+      <div class="brand-text">
+        <h1>JURASSIA</h1>
+        <span>Buku Cerita Interaktif</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span class="offline-pill" id="offlineBadge">⚡ Menyimpan Offline...</span>
+      <button class="tool-btn" id="btnFullscreen" title="Layar Penuh">⛶</button>
+      <button class="tool-btn ar-cta" id="btnOpenARMenu" title="Lihat Dinosaurus 3D AR">🦖 <span>Buka AR</span></button>
+    </div>
+  </header>
+
+  <!-- Main Book Stage -->
+  <main class="stage-wrap" id="stageWrap">
+    <button class="nav-side-btn" id="btnPrevSide" aria-label="Halaman Sebelumnya">❮</button>
+    <div id="bookCenterWrap">
+      <div id="bookViewport">
+        <canvas id="curlCanvas"></canvas>
+      </div>
+    </div>
+    <button class="nav-side-btn" id="btnNextSide" aria-label="Halaman Berikutnya">❯</button>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <footer class="bottombar">
+    <button class="tool-btn" id="btnPrevBottom">◀ <span class="hide-sm">Sebelumnya</span></button>
+    <input type="range" id="pageSlider" min="1" max="18" value="1" />
+    <span class="page-pill" id="pageIndicator">Hal 1 / 18</span>
+    <button class="tool-btn" id="btnNextBottom"><span class="hide-sm">Berikutnya</span> ▶</button>
+  </footer>
+
+  <!-- AR Quick Launch Drawer -->
+  <div class="drawer-overlay" id="arMenuModal">
+    <div class="drawer-box">
+      <div class="drawer-head">
+        <h2>🦖 Pilih Dinosaurus 3D AR</h2>
+        <button class="tool-btn" onclick="closeDrawer('arMenuModal')">✕ Tutup</button>
+      </div>
+      <p style="font-size: 0.88rem; color: #047857; font-weight: 800;">
+        Ketuk salah satu dinosaurus untuk melihatnya secara 3D &amp; AR di ruanganmu!
+      </p>
+      <div class="ar-dino-grid">
+        <a class="ar-dino-link" href="../index.html?dino=trex"><span class="icon">🦖</span><span>T-Rex</span></a>
+        <a class="ar-dino-link" href="../index.html?dino=triceratops"><span class="icon">🦏</span><span>Triceratops</span></a>
+        <a class="ar-dino-link" href="../index.html?dino=apatosaurus"><span class="icon">🦕</span><span>Apatosaurus</span></a>
+        <a class="ar-dino-link" href="../index.html?dino=mosasaurus"><span class="icon">🌊</span><span>Mosasaurus</span></a>
+        <a class="ar-dino-link" href="../index.html?dino=thalassomedon"><span class="icon">🦕🌊</span><span>Thalassomedon</span></a>
+        <a class="ar-dino-link" href="../index.html?dino=archaeopteryx"><span class="icon">🦅</span><span>Archaeopteryx</span></a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_PAGES = 18;
+    const TOTAL_SPREADS = Math.floor(TOTAL_PAGES / 2) + 1;
+    const PAGE_URLS = Array.from({ length: TOTAL_PAGES }, (_, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      return `./pages/page-${num}.jpg`;
+    });
+
+    const pageImages = new Array(TOTAL_PAGES).fill(null);
+    let isMobileMode = window.innerWidth < window.innerHeight && window.innerWidth < 820;
+    let currentSpread = 0;
+    let currentPageIdx = 0;
+    let currentZoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let audioCtx = null;
+
+    const canvas = document.getElementById('curlCanvas');
+    const ctx = canvas.getContext('2d');
+    let pageW = 500;
+    let pageH = 500;
+    let bookW = 1000;
+    let padX = 24;
+    let padY = 50;
+    let dpr = 1;
+
+    let curl = null;
+    let animRaf = null;
+
+    const loadScreen = document.getElementById('loadingScreen');
+    const loadFill = document.getElementById('loadFill');
+    const loadStatus = document.getElementById('loadStatus');
+    const pageSlider = document.getElementById('pageSlider');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const bookCenterWrap = document.getElementById('bookCenterWrap');
+    const bookViewport = document.getElementById('bookViewport');
+    const offlineBadge = document.getElementById('offlineBadge');
+
+    function unlockAudioContext() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (_) {}
+    }
+    window.addEventListener('pointerdown', unlockAudioContext, { once: true });
+    window.addEventListener('keydown', unlockAudioContext, { once: true });
+
+    function playPageFlipSound() {
+      try {
+        unlockAudioContext();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const sr = audioCtx.sampleRate;
+
+        const createPaperNoise = (dur) => {
+          const len = Math.floor(sr * dur);
+          const buf = audioCtx.createBuffer(1, len, sr);
+          const ch = buf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + w * 0.029;
+            b1 = 0.985 * b1 + w * 0.032;
+            b2 = 0.950 * b2 + w * 0.048;
+            ch[i] = (b0 + b1 + b2 + w * 0.18) * 1.6;
+          }
+          return buf;
+        };
+
+        const flickSrc = audioCtx.createBufferSource();
+        flickSrc.buffer = createPaperNoise(0.05);
+        const flickFilter = audioCtx.createBiquadFilter();
+        flickFilter.type = 'highpass';
+        flickFilter.frequency.setValueAtTime(2200, now);
+        const flickGain = audioCtx.createGain();
+        flickGain.gain.setValueAtTime(0.001, now);
+        flickGain.gain.exponentialRampToValueAtTime(0.22, now + 0.01);
+        flickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+        flickSrc.connect(flickFilter);
+        flickFilter.connect(flickGain);
+        flickGain.connect(audioCtx.destination);
+        flickSrc.start(now);
+
+        const swishSrc = audioCtx.createBufferSource();
+        swishSrc.buffer = createPaperNoise(0.24);
+        const swishFilter = audioCtx.createBiquadFilter();
+        swishFilter.type = 'bandpass';
+        swishFilter.Q.setValueAtTime(1.4, now + 0.02);
+        swishFilter.frequency.setValueAtTime(850, now + 0.02);
+        swishFilter.frequency.exponentialRampToValueAtTime(2400, now + 0.11);
+        swishFilter.frequency.exponentialRampToValueAtTime(1050, now + 0.24);
+        const swishGain = audioCtx.createGain();
+        swishGain.gain.setValueAtTime(0.001, now + 0.02);
+        swishGain.gain.linearRampToValueAtTime(0.32, now + 0.09);
+        swishGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        swishSrc.connect(swishFilter);
+        swishFilter.connect(swishGain);
+        swishGain.connect(audioCtx.destination);
+        swishSrc.start(now + 0.02);
+
+        const settleSrc = audioCtx.createBufferSource();
+        settleSrc.buffer = createPaperNoise(0.08);
+        const settleFilter = audioCtx.createBiquadFilter();
+        settleFilter.type = 'lowpass';
+        settleFilter.frequency.setValueAtTime(420, now + 0.19);
+        const settleGain = audioCtx.createGain();
+        settleGain.gain.setValueAtTime(0.001, now + 0.19);
+        settleGain.gain.linearRampToValueAtTime(0.18, now + 0.21);
+        settleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        settleSrc.connect(settleFilter);
+        settleFilter.connect(settleGain);
+        settleGain.connect(audioCtx.destination);
+        settleSrc.start(now + 0.19);
+      } catch (_) {}
+    }
+
+    function openDrawer(id) { document.getElementById(id).classList.add('open'); }
+    function closeDrawer(id) { document.getElementById(id).classList.remove('open'); }
+
+    function getSpreadPages(s) {
+      return {
+        leftIdx: s === 0 ? -1 : (2 * s - 1),
+        rightIdx: s >= TOTAL_SPREADS - 1 ? -1 : (2 * s)
+      };
+    }
+
+    function updateUI() {
+      const pageOneBased = isMobileMode
+        ? currentPageIdx + 1
+        : (currentSpread === 0 ? 1 : (currentSpread === TOTAL_SPREADS - 1 ? TOTAL_PAGES : currentSpread * 2));
+      pageIndicator.textContent = `Hal ${pageOneBased} / ${TOTAL_PAGES}`;
+      pageSlider.value = String(pageOneBased);
+
+      if (isMobileMode) {
+        bookCenterWrap.style.transform = 'translateX(0px)';
+      } else if (currentSpread === 0) {
+        bookCenterWrap.style.transform = `translateX(${-pageW * 0.5}px)`;
+      } else if (currentSpread >= TOTAL_SPREADS - 1) {
+        bookCenterWrap.style.transform = `translateX(${pageW * 0.5}px)`;
+      } else {
+        bookCenterWrap.style.transform = 'translateX(0px)';
+      }
+    }
+
+    function drawPageImg(idx, x, y, w, h) {
+      const img = pageImages[idx];
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, x, y, w, h);
+      } else {
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(x, y, w, h);
+      }
+    }
+
+    function drawSpineCrease(xCenter, y, h, isSingle) {
+      if (isSingle) {
+        const g = ctx.createLinearGradient(xCenter, 0, xCenter + 14, 0);
+        g.addColorStop(0, 'rgba(0,0,0,0.22)');
+        g.addColorStop(0.45, 'rgba(255,255,255,0.18)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(xCenter, y, 14, h);
+      } else {
+        const gL = ctx.createLinearGradient(xCenter - 18, 0, xCenter, 0);
+        gL.addColorStop(0, 'rgba(0,0,0,0)');
+        gL.addColorStop(1, 'rgba(0,0,0,0.18)');
+        ctx.fillStyle = gL;
+        ctx.fillRect(xCenter - 18, y, 18, h);
+
+        const gR = ctx.createLinearGradient(xCenter, 0, xCenter + 18, 0);
+        gR.addColorStop(0, 'rgba(0,0,0,0.16)');
+        gR.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gR;
+        ctx.fillRect(xCenter, y, 18, h);
+      }
+    }
+
+    function clampToSpine(px, py, cornerX, cornerY, spineX) {
+      const r1 = pageW;
+      const dx1 = px - spineX;
+      const dy1 = py - cornerY;
+      const d1 = Math.hypot(dx1, dy1);
+      if (d1 > r1 && d1 > 0.001) {
+        px = spineX + (dx1 / d1) * r1;
+        py = cornerY + (dy1 / d1) * r1;
+      }
+      const oppY = cornerY === 0 ? pageH : 0;
+      const r2 = Math.hypot(pageW, pageH);
+      const dx2 = px - spineX;
+      const dy2 = py - oppY;
+      const d2 = Math.hypot(dx2, dy2);
+      if (d2 > r2 && d2 > 0.001) {
+        px = spineX + (dx2 / d2) * r2;
+        py = oppY + (dy2 / d2) * r2;
+      }
+      return { px, py };
+    }
+
+    function drawCurlGeometry(px, py, cornerY, frontIdx, backIdx, underLeftIdx, underRightIdx, mirrorX) {
+      ctx.save();
+      if (mirrorX) {
+        ctx.translate(bookW, 0);
+        ctx.scale(-1, 1);
+      }
+
+      const spineX = isMobileMode ? 0 : pageW;
+      const cornerX = bookW;
+      const clamped = clampToSpine(px, py, cornerX, cornerY, spineX);
+      const cpx = clamped.px;
+      const cpy = clamped.py;
+
+      const drawImgNorm = (imgIdx, x, y, w, h) => {
+        if (imgIdx < 0) return;
+        if (mirrorX) {
+          ctx.save();
+          ctx.translate(x + w, y);
+          ctx.scale(-1, 1);
+          drawPageImg(imgIdx, 0, 0, w, h);
+          ctx.restore();
+        } else {
+          drawPageImg(imgIdx, x, y, w, h);
+        }
+      };
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(6, 78, 59, 0.24)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = '#fffdf7';
+      if (isMobileMode) {
+        ctx.fillRect(0, 0, pageW, pageH);
+      } else {
+        if (underLeftIdx >= 0) ctx.fillRect(0, 0, pageW, pageH);
+        if (underRightIdx >= 0) ctx.fillRect(pageW, 0, pageW, pageH);
+      }
+      ctx.restore();
+
+      if (isMobileMode) {
+        drawImgNorm(underRightIdx, 0, 0, pageW, pageH);
+      } else {
+        if (underLeftIdx >= 0) drawImgNorm(underLeftIdx, 0, 0, pageW, pageH);
+        if (underRightIdx >= 0) drawImgNorm(underRightIdx, pageW, 0, pageW, pageH);
+      }
+
+      const dx = cpx - cornerX;
+      const dy = cpy - cornerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 1.5) {
+        const fx = isMobileMode ? 0 : pageW;
+        drawImgNorm(frontIdx, fx, 0, pageW, pageH);
+        ctx.restore();
+        return;
+      }
+
+      const mx = (cornerX + cpx) * 0.5;
+      const my = (cornerY + cpy) * 0.5;
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const theta = Math.atan2(ny, nx);
+
+      const frontBoxX = isMobileMode ? 0 : pageW;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(frontBoxX, 0, pageW, pageH);
+      ctx.clip();
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(theta);
+      ctx.beginPath();
+      ctx.rect(0, -bookW * 3, bookW * 3, bookW * 6);
+      ctx.restore();
+      ctx.clip();
+      drawImgNorm(frontIdx, frontBoxX, 0, pageW, pageH);
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      if (isMobileMode) {
+        ctx.rect(0, 0, pageW, pageH);
+      } else {
+        if (underLeftIdx >= 0) ctx.rect(0, 0, pageW, pageH);
+        if (underRightIdx >= 0) ctx.rect(pageW, 0, pageW, pageH);
+      }
+      ctx.clip();
+      ctx.translate(mx, my);
+      ctx.rotate(theta);
+      const maxSpan = isMobileMode ? pageW * 2 : bookW;
+      const foldFade = Math.sin(Math.min(1, dist / maxSpan) * Math.PI);
+      const shadowW = Math.min(46, dist * 0.35);
+      const underGrad = ctx.createLinearGradient(-shadowW, 0, 0, 0);
+      underGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      underGrad.addColorStop(1, `rgba(0,0,0,${(0.26 * foldFade).toFixed(3)})`);
+      ctx.fillStyle = underGrad;
+      ctx.fillRect(-shadowW, -bookW * 3, shadowW, bookW * 6);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(theta);
+      ctx.scale(-1, 1);
+      ctx.rotate(-theta);
+      ctx.translate(-mx, -my);
+
+      ctx.beginPath();
+      ctx.rect(frontBoxX, 0, pageW, pageH);
+      ctx.clip();
+
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(theta);
+      ctx.beginPath();
+      ctx.rect(-bookW * 3, -bookW * 3, bookW * 3, bookW * 6);
+      ctx.restore();
+      ctx.clip();
+
+      if (isMobileMode) {
+        ctx.fillStyle = '#faf6eb';
+        ctx.fillRect(0, 0, pageW, pageH);
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.translate(pageW, 0);
+        ctx.scale(-1, 1);
+        drawImgNorm(frontIdx, 0, 0, pageW, pageH);
+        ctx.restore();
+      } else if (backIdx >= 0) {
+        ctx.save();
+        ctx.translate(frontBoxX * 2 + pageW, 0);
+        ctx.scale(-1, 1);
+        drawImgNorm(backIdx, frontBoxX, 0, pageW, pageH);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#faf6eb';
+        ctx.fillRect(frontBoxX, 0, pageW, pageH);
+      }
+
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(theta);
+      const maxSpan2 = isMobileMode ? pageW * 2 : bookW;
+      const foldFade2 = Math.sin(Math.min(1, dist / maxSpan2) * Math.PI);
+      const flapHighlightW = Math.min(54, dist * 0.45);
+      const flapGrad = ctx.createLinearGradient(-flapHighlightW, 0, 0, 0);
+      flapGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      flapGrad.addColorStop(0.55, `rgba(255,255,255,${(0.28 * foldFade2).toFixed(3)})`);
+      flapGrad.addColorStop(0.88, `rgba(0,0,0,${(0.08 * foldFade2).toFixed(3)})`);
+      flapGrad.addColorStop(1, `rgba(0,0,0,${(0.22 * foldFade2).toFixed(3)})`);
+      ctx.fillStyle = flapGrad;
+      ctx.fillRect(-flapHighlightW, -bookW * 3, flapHighlightW, bookW * 6);
+      ctx.restore();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function renderBook() {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, bookW + padX * 2, pageH + padY * 2);
+      ctx.translate(padX, padY);
+
+      if (!curl) {
+        if (isMobileMode) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(6, 78, 59, 0.25)';
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 7;
+          ctx.fillStyle = '#fffdf7';
+          ctx.fillRect(0, 0, pageW, pageH);
+          ctx.restore();
+          drawPageImg(currentPageIdx, 0, 0, pageW, pageH);
+          drawSpineCrease(0, 0, pageH, true);
+        } else {
+          const { leftIdx, rightIdx } = getSpreadPages(currentSpread);
+          ctx.save();
+          ctx.shadowColor = 'rgba(6, 78, 59, 0.24)';
+          ctx.shadowBlur = 20;
+          ctx.shadowOffsetY = 8;
+          ctx.fillStyle = '#fffdf7';
+          if (leftIdx >= 0) ctx.fillRect(0, 0, pageW, pageH);
+          if (rightIdx >= 0) ctx.fillRect(pageW, 0, pageW, pageH);
+          ctx.restore();
+
+          if (leftIdx >= 0) drawPageImg(leftIdx, 0, 0, pageW, pageH);
+          if (rightIdx >= 0) drawPageImg(rightIdx, pageW, 0, pageW, pageH);
+          if (leftIdx >= 0 && rightIdx >= 0) {
+            drawSpineCrease(pageW, 0, pageH, false);
+          } else if (leftIdx < 0) {
+            drawSpineCrease(pageW, 0, pageH, true);
+          }
+        }
+        ctx.restore();
+        return;
+      }
+
+      if (isMobileMode) {
+        drawCurlGeometry(curl.px, curl.py, curl.cornerY, curl.frontIdx, -1, -1, curl.underRightIdx, false);
+        drawSpineCrease(0, 0, pageH, true);
+      } else if (curl.dir > 0) {
+        drawCurlGeometry(curl.px, curl.py, curl.cornerY, curl.frontIdx, curl.backIdx, curl.underLeftIdx, curl.underRightIdx, false);
+        if (curl.underLeftIdx >= 0) drawSpineCrease(pageW, 0, pageH, false);
+      } else {
+        drawCurlGeometry(curl.px, curl.py, curl.cornerY, curl.frontIdx, curl.backIdx, curl.underRightIdx, curl.underLeftIdx, true);
+        if (curl.underRightIdx >= 0) drawSpineCrease(pageW, 0, pageH, false);
+      }
+
+      ctx.restore();
+    }
+
+    function startCurl(dir, cornerY = pageH * 0.85) {
+      if (isMobileMode) {
+        const targetIdx = dir > 0 ? currentPageIdx + 1 : currentPageIdx - 1;
+        if (targetIdx < 0 || targetIdx >= TOTAL_PAGES) return false;
+        curl = {
+          dir,
+          cornerY,
+          px: dir > 0 ? pageW : -pageW,
+          py: cornerY,
+          frontIdx: dir > 0 ? currentPageIdx : targetIdx,
+          backIdx: -1,
+          underLeftIdx: -1,
+          underRightIdx: dir > 0 ? targetIdx : currentPageIdx,
+          targetIdx
+        };
+        return true;
+      } else {
+        const targetSpread = dir > 0 ? currentSpread + 1 : currentSpread - 1;
+        if (targetSpread < 0 || targetSpread >= TOTAL_SPREADS) return false;
+        const cur = getSpreadPages(currentSpread);
+        const nxt = getSpreadPages(targetSpread);
+        curl = {
+          dir,
+          cornerY,
+          px: bookW,
+          py: cornerY,
+          frontIdx: dir > 0 ? cur.rightIdx : cur.leftIdx,
+          backIdx: dir > 0 ? nxt.leftIdx : nxt.rightIdx,
+          underLeftIdx: dir > 0 ? cur.leftIdx : nxt.leftIdx,
+          underRightIdx: dir > 0 ? nxt.rightIdx : cur.rightIdx,
+          targetSpread
+        };
+        return true;
+      }
+    }
+
+    function animateCurlTo(complete) {
+      if (!curl) return;
+      cancelAnimationFrame(animRaf);
+
+      const { dir, cornerY } = curl;
+      const startX = curl.px;
+      const startY = curl.py;
+      const endX = isMobileMode
+        ? (complete ? (dir > 0 ? -pageW : pageW) : (dir > 0 ? pageW : -pageW))
+        : (complete ? 0 : bookW);
+      const endY = cornerY;
+
+      const span = isMobileMode ? pageW * 2 : bookW;
+      const remDist = Math.hypot(endX - startX, endY - startY);
+      const duration = Math.max(200, Math.min(540, Math.round((remDist / span) * 540)));
+      const t0 = performance.now();
+      let uiUpdated = false;
+
+      if (complete) {
+        playPageFlipSound();
+        if (isMobileMode) {
+          currentPageIdx = curl.targetIdx;
+        } else {
+          currentSpread = curl.targetSpread;
+        }
+        if (!isMobileMode && (currentSpread === 0 || currentSpread === TOTAL_SPREADS - 1)) {
+          setTimeout(() => updateUI(), Math.round(duration * 0.45));
+          uiUpdated = true;
+        }
+        if (!uiUpdated) updateUI();
+      }
+
+      const step = (now) => {
+        if (!curl) return;
+        const t = Math.min(1, (now - t0) / duration);
+        const e = 1 - Math.pow(1 - t, 3);
+        const arcLift = Math.sin(t * Math.PI) * (cornerY > pageH * 0.5 ? -pageH * 0.1 : pageH * 0.1);
+        curl.px = startX + (endX - startX) * e;
+        curl.py = startY + (endY - startY) * e + arcLift * (1 - t);
+        renderBook();
+
+        if (t < 1) {
+          animRaf = requestAnimationFrame(step);
+        } else {
+          curl = null;
+          renderBook();
+        }
+      };
+      animRaf = requestAnimationFrame(step);
+    }
+
+    function triggerFlip(dir, cornerY = pageH * 0.85) {
+      if (curl) return;
+      if (!startCurl(dir, cornerY)) return;
+      animateCurlTo(true);
+    }
+
+    // Crisp High-DPI Zoom & Pan (rerenders canvas up to full 1400x1400 native resolution!)
+    let zoomRedrawTimer = null;
+    function applyViewportTransform() {
+      bookViewport.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${currentZoom.toFixed(3)})`;
+    }
+
+    function refreshHighResCanvasForZoom() {
+      const targetDpr = Math.min(4, Math.max(window.devicePixelRatio || 1, 1.5) * Math.max(1, currentZoom));
+      // Cap backing store at 1400px per page (native JPEG resolution)
+      const maxDpr = 1400 / pageW;
+      const nextDpr = Math.min(maxDpr, targetDpr);
+      if (Math.abs(nextDpr - dpr) > 0.15) {
+        dpr = nextDpr;
+        const totalW = bookW + padX * 2;
+        const totalH = pageH + padY * 2;
+        canvas.width = Math.round(totalW * dpr);
+        canvas.height = Math.round(totalH * dpr);
+        renderBook();
+      }
+    }
+
+    function applyZoom(val, immediateSharp = false) {
+      currentZoom = Math.min(3.0, Math.max(0.7, val));
+      if (currentZoom <= 1.02) {
+        panX = 0;
+        panY = 0;
+      } else {
+        const maxPanX = (bookW * (currentZoom - 1)) * 0.55;
+        const maxPanY = (pageH * (currentZoom - 1)) * 0.55;
+        panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+        panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+      }
+      applyViewportTransform();
+
+      clearTimeout(zoomRedrawTimer);
+      if (immediateSharp) {
+        refreshHighResCanvasForZoom();
+      } else {
+        zoomRedrawTimer = setTimeout(refreshHighResCanvasForZoom, 90);
+      }
+    }
+
+    function setupInteractiveSwipe() {
+      let dragging = false;
+      let pinching = false;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+      let startX = 0;
+      let startY = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let startPanX = 0;
+      let startPanY = 0;
+      let startTime = 0;
+      let lastTapTime = 0;
+      let startedCurl = false;
+
+      const toLocal = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = (bookW + padX * 2) / rect.width;
+        const scaleY = (pageH + padY * 2) / rect.height;
+        return {
+          scaleX,
+          x: (clientX - rect.left) * scaleX - padX,
+          y: (clientY - rect.top) * scaleY - padY
+        };
+      };
+
+      const onStart = (clientX, clientY) => {
+        if (curl || pinching) return;
+        dragging = true;
+        startedCurl = false;
+        startX = clientX;
+        startY = clientY;
+        lastX = clientX;
+        lastY = clientY;
+        startPanX = panX;
+        startPanY = panY;
+        startTime = performance.now();
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!dragging || pinching) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        lastX = clientX;
+        lastY = clientY;
+
+        // If zoomed in (>1.08x), 1-finger drag pans smoothly around the crisp zoomed page!
+        if (currentZoom > 1.08) {
+          const maxPanX = (bookW * (currentZoom - 1)) * 0.55;
+          const maxPanY = (pageH * (currentZoom - 1)) * 0.55;
+          panX = Math.max(-maxPanX, Math.min(maxPanX, startPanX + dx));
+          panY = Math.max(-maxPanY, Math.min(maxPanY, startPanY + dy));
+          applyViewportTransform();
+          return;
+        }
+
+        if (!startedCurl) {
+          if (Math.abs(dy) > Math.abs(dx) * 1.4 && Math.abs(dx) < 16) return;
+          if (Math.abs(dx) < 5) return;
+          const dir = dx < 0 ? 1 : -1;
+          const pt = toLocal(startX, startY);
+          const cornerY = pt.y < pageH * 0.5 ? 0 : pageH;
+          if (!startCurl(dir, cornerY)) {
+            dragging = false;
+            return;
+          }
+          startedCurl = true;
+        }
+
+        if (curl) {
+          const pt = toLocal(clientX, clientY);
+          const dragLocal = dx * pt.scaleX;
+          if (isMobileMode) {
+            curl.px = curl.dir > 0 ? (pageW + dragLocal * 1.6) : (-pageW + dragLocal * 1.6);
+          } else {
+            curl.px = bookW - Math.abs(dragLocal) * 1.4;
+          }
+          curl.py = Math.max(-pageH * 0.12, Math.min(pageH * 1.12, pt.y));
+          renderBook();
+        }
+      };
+
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        const now = performance.now();
+        const elapsed = Math.max(1, now - startTime);
+        const totalDx = lastX - startX;
+        const totalDy = lastY - startY;
+        const velocity = Math.abs(totalDx) / elapsed;
+
+        if (currentZoom > 1.08) {
+          if (Math.hypot(totalDx, totalDy) < 8 && elapsed < 250) {
+            if (now - lastTapTime < 300) {
+              applyZoom(1, true);
+              lastTapTime = 0;
+              return;
+            }
+            lastTapTime = now;
+          }
+          return;
+        }
+
+        if (startedCurl && curl) {
+          const progress = Math.abs(totalDx) / pageW;
+          const shouldComplete = progress > 0.2 || velocity > 0.32;
+          animateCurlTo(shouldComplete);
+          return;
+        }
+
+        if (Math.hypot(totalDx, totalDy) < 8 && elapsed < 250) {
+          if (now - lastTapTime < 300) {
+            applyZoom(currentZoom > 1.05 ? 1 : 2.0, true);
+            lastTapTime = 0;
+            return;
+          }
+          lastTapTime = now;
+
+          const pt = toLocal(startX, startY);
+          const cornerY = pt.y < pageH * 0.5 ? pageH * 0.15 : pageH * 0.85;
+          if (pt.x > bookW * 0.65) triggerFlip(1, cornerY);
+          else if (pt.x < bookW * 0.35) triggerFlip(-1, cornerY);
+        }
+      };
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pinching = true;
+          dragging = false;
+          if (curl) { cancelAnimationFrame(animRaf); curl = null; renderBook(); }
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = currentZoom;
+        } else if (e.touches.length === 1 && !pinching) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (pinching && e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (pinchStartDist > 0) applyZoom(pinchStartZoom * (dist / pinchStartDist), false);
+        } else if (e.touches.length === 1 && !pinching) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (pinching && e.touches.length < 2) {
+          pinching = false;
+          refreshHighResCanvasForZoom();
+          return;
+        }
+        onEnd();
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        if (e.ctrlKey) {
+          e.preventDefault();
+          applyZoom(currentZoom - e.deltaY * 0.004, false);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+    }
+
+    function goNext() { triggerFlip(1); }
+    function goPrev() { triggerFlip(-1); }
+
+    function goToPage(idx) {
+      if (curl) return;
+      if (isMobileMode) {
+        if (idx === currentPageIdx) return;
+        if (Math.abs(idx - currentPageIdx) === 1) {
+          triggerFlip(idx > currentPageIdx ? 1 : -1);
+        } else {
+          currentPageIdx = Math.max(0, Math.min(TOTAL_PAGES - 1, idx));
+          playPageFlipSound();
+          updateUI();
+          renderBook();
+        }
+      } else {
+        const targetSpread = idx === 0 ? 0 : (idx >= TOTAL_PAGES - 1 ? TOTAL_SPREADS - 1 : Math.ceil(idx / 2));
+        if (targetSpread === currentSpread) return;
+        if (Math.abs(targetSpread - currentSpread) === 1) {
+          triggerFlip(targetSpread > currentSpread ? 1 : -1);
+        } else {
+          currentSpread = targetSpread;
+          playPageFlipSound();
+          updateUI();
+          renderBook();
+        }
+      }
+    }
+
+    function computeSizeAndRender() {
+      const isLandscape = window.innerWidth > window.innerHeight;
+      isMobileMode = !isLandscape && window.innerWidth < 820;
+      const isShortLandscape = isLandscape && window.innerHeight <= 500;
+
+      // Short landscape phones hide full-width bars so book fills ~90% of screen height!
+      const barH = isShortLandscape ? 12 : 134;
+      const availW = window.innerWidth - (isMobileMode ? 84 : (isShortLandscape ? 84 : 136));
+      const availH = window.innerHeight - barH;
+      const padRatio = isShortLandscape ? 0.04 : 0.11;
+
+      let size = Math.floor(availH / (1 + padRatio * 2));
+      const maxSingleW = isMobileMode ? (availW - 32) : Math.floor((availW - 32) / 2);
+      if (size > maxSingleW) size = maxSingleW;
+      pageW = Math.max(150, Math.min(size, 680));
+      pageH = pageW;
+      bookW = isMobileMode ? pageW : pageW * 2;
+      padY = Math.max(24, Math.round(pageH * padRatio));
+      padX = isShortLandscape ? 22 : (isMobileMode ? 22 : 26);
+
+      const baseDpr = Math.max(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(1400 / pageW, baseDpr * Math.max(1, currentZoom));
+
+      const totalW = bookW + padX * 2;
+      const totalH = pageH + padY * 2;
+      canvas.width = Math.round(totalW * dpr);
+      canvas.height = Math.round(totalH * dpr);
+      canvas.style.width = `${totalW}px`;
+      canvas.style.height = `${totalH}px`;
+
+      if (!isMobileMode) {
+        currentSpread = currentPageIdx === 0 ? 0 : (currentPageIdx >= TOTAL_PAGES - 1 ? TOTAL_SPREADS - 1 : Math.ceil(currentPageIdx / 2));
+      } else {
+        currentPageIdx = currentSpread === 0 ? 0 : (currentSpread === TOTAL_SPREADS - 1 ? TOTAL_PAGES - 1 : currentSpread * 2 - 1);
+      }
+      updateUI();
+      renderBook();
+    }
+
+    function loadAllPages() {
+      let loadedCount = 0;
+      let coverDone = false;
+
+      const markCoverDone = () => {
+        if (coverDone) return;
+        coverDone = true;
+        loadFill.style.width = '100%';
+        loadStatus.textContent = 'Siap dibaca!';
+        renderBook();
+        setTimeout(() => loadScreen.classList.add('hide'), 150);
+      };
+
+      PAGE_URLS.forEach((url, idx) => {
+        const img = new Image();
+        img.onload = () => {
+          pageImages[idx] = img;
+          loadedCount++;
+          if (idx === 0) markCoverDone();
+          if (loadedCount >= TOTAL_PAGES) {
+            offlineBadge.textContent = '✅ Siap Offline';
+          }
+          if (!curl) renderBook();
+        };
+        img.onerror = () => {
+          loadedCount++;
+          if (idx === 0) markCoverDone();
+          if (loadedCount >= TOTAL_PAGES) {
+            offlineBadge.textContent = '✅ Siap Offline';
+          }
+        };
+        img.src = url;
+      });
+
+      setTimeout(markCoverDone, 1400);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!curl) computeSizeAndRender();
+    });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        if (!curl) computeSizeAndRender();
+      }, 160);
+    });
+
+    // Controls
+    document.getElementById('btnPrevSide').addEventListener('click', goPrev);
+    document.getElementById('btnNextSide').addEventListener('click', goNext);
+    document.getElementById('btnPrevBottom').addEventListener('click', goPrev);
+    document.getElementById('btnNextBottom').addEventListener('click', goNext);
+
+    pageSlider.addEventListener('input', (e) => {
+      pageIndicator.textContent = `Hal ${Number(e.target.value)} / ${TOTAL_PAGES}`;
+    });
+    pageSlider.addEventListener('change', (e) => {
+      goToPage(Number(e.target.value) - 1);
+    });
+
+    document.getElementById('btnOpenARMenu').addEventListener('click', () => openDrawer('arMenuModal'));
+
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') goPrev();
+      if (e.key === 'ArrowRight') goNext();
+      if (e.key === 'Escape') closeDrawer('arMenuModal');
+    });
+
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      navigator.serviceWorker.register('../service-worker.js', { scope: '../' })
+        .then((reg) => {
+          if (reg.active) {
+            offlineBadge.textContent = '✅ Siap Offline';
+          }
+        })
+        .catch(() => {});
+    }
+
+    window.addEventListener('offline', () => { offlineBadge.textContent = '📴 Mode Offline'; });
+    window.addEventListener('online', () => { offlineBadge.textContent = '✅ Siap Offline'; });
+
+    computeSizeAndRender();
+    setupInteractiveSwipe();
+    loadAllPages();
+  </script>
+</body>
+</html>
