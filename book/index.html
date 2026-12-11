@@ -974,7 +974,7 @@
     function refreshHighResCanvasForZoom() {
       const targetDpr = Math.min(4, Math.max(window.devicePixelRatio || 1, 1.5) * Math.max(1, currentZoom));
       // Cap backing store at 1400px per page (native JPEG resolution)
-      const maxDpr = 1400 / pageW;
+      const maxDpr = 1100 / pageW;
       const nextDpr = Math.min(maxDpr, targetDpr);
       if (Math.abs(nextDpr - dpr) > 0.15) {
         dpr = nextDpr;
@@ -1230,7 +1230,7 @@
       padX = isShortLandscape ? 22 : (isMobileMode ? 22 : 26);
 
       const baseDpr = Math.max(window.devicePixelRatio || 1, 2);
-      dpr = Math.min(1400 / pageW, baseDpr * Math.max(1, currentZoom));
+      dpr = Math.min(1100 / pageW, baseDpr * Math.max(1, currentZoom));
 
       const totalW = bookW + padX * 2;
       const totalH = pageH + padY * 2;
@@ -1248,15 +1248,26 @@
       renderBook();
     }
 
-    function loadSinglePage(idx) {
+    function loadSinglePage(idx, attempt = 1) {
       return new Promise((resolve) => {
-        if (pageImages[idx]) { resolve(); return; }
+        if (pageImages[idx]) { resolve(true); return; }
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
+          try { if (typeof img.decode === 'function') await img.decode(); } catch (_) {}
           pageImages[idx] = img;
           if (!curl) renderBook();
-          resolve();
+          resolve(true);
         };
+        img.onerror = () => {
+          if (attempt < 3) {
+            setTimeout(() => loadSinglePage(idx, attempt + 1).then(resolve), 450);
+          } else {
+            resolve(false);
+          }
+        };
+        img.src = attempt > 1 ? `${PAGE_URLS[idx]}?r=${attempt}` : PAGE_URLS[idx];
+      });
+    };
         img.onerror = () => resolve();
         img.src = PAGE_URLS[idx];
       });

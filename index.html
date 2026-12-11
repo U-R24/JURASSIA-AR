@@ -11,7 +11,6 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦖</text></svg>" />
   <!-- Ultra-Fast Preload Engine -->
   <link rel="modulepreload" href="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js" />
-  <link rel="preload" as="fetch" crossorigin href="./jurassia_optimized_models/trex.glb" />
   <!-- Google model-viewer untuk 3D, WebXR & iOS Quick Look -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <!-- QR Code Generator -->
@@ -1779,7 +1778,7 @@
       loadingSubtext.textContent = `Menyiapkan petualangan 3D AR... 20%`;
 
       clearTimeout(loadSafetyTimer);
-      loadSafetyTimer = setTimeout(stopLoadingAnimation, 25000);
+      loadSafetyTimer = setTimeout(stopLoadingAnimation, 35000);
     }
 
     function stopLoadingAnimation() {
@@ -1837,7 +1836,6 @@
       progressBarFill.style.width = '100%';
       loadingSubtext.textContent = 'Selesai! 100%';
       stopLoadingAnimation();
-      applyNormalizedARScale();
 
       animSelector.innerHTML = '<option value="">Default</option>';
       const anims = viewer.availableAnimations || [];
