@@ -1212,6 +1212,9 @@
       </div>
     </div>
 
+    <div id="arTapPlaceBanner" style="display:none; margin: auto auto 16px; background: rgba(15, 23, 42, 0.82); color: #fef08a; padding: 10px 18px; border-radius: 999px; font-weight: 900; font-size: 0.9rem; border: 2px solid #4ade80; text-align: center; pointer-events: auto; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.35);">
+      🎯 Arahkan ke lantai/meja, lalu <u>Ketuk Layar</u> untuk munculkan Dino!
+    </div>
     <div class="camera-ar-bottom">
       <div class="camera-ar-sliders">
         <label class="ar-slider-group">
@@ -2129,6 +2132,83 @@
       throw lastErr || new Error('CAMERA_FAILED');
     }
 
+    let isArAnchorPlaced = false;
+
+    async function logARAvailability(contextLabel) {
+      let camPerm = 'unknown';
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          const st = await navigator.permissions.query({ name: 'camera' });
+          camPerm = st.state;
+        }
+      } catch (_) {}
+      console.log(`[Jurassia AR DEBUG] (${contextLabel})`, {
+        isSecureContext: window.isSecureContext,
+        platform: IS_IOS ? 'iOS' : (IS_ANDROID ? 'Android' : 'Desktop'),
+        isWebXRSupported,
+        canActivateAR: !!viewer.canActivateAR,
+        hasGetUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+        cameraPermission: camPerm,
+        dino: DINOSAURS[currentDinoIdx].id
+      });
+    }
+
+    function waitForLiveVideoFrames(videoEl, timeoutMs = 2500) {
+      return new Promise((resolve, reject) => {
+        const start = performance.now();
+        const check = () => {
+          const track = arStream && arStream.getVideoTracks()[0];
+          if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && track && track.readyState === 'live') {
+            console.log('[Jurassia AR DEBUG] Camera feed active:', {
+              width: videoEl.videoWidth,
+              height: videoEl.videoHeight,
+              trackLabel: track.label || 'rear-camera',
+              readyState: track.readyState
+            });
+            resolve();
+            return;
+          }
+          if (performance.now() - start >= timeoutMs) {
+            const err = new Error('CAMERA_BLACK_OR_NO_FRAMES');
+            err.name = 'NotReadableError';
+            reject(err);
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      });
+    }
+
+    function placeDinoAnchorInCameraAR() {
+      if (!isCameraARActive) return;
+      isArAnchorPlaced = true;
+
+      const guide = document.getElementById('arSurfaceFloorGuide');
+      const statusText = document.getElementById('arCameraStatusText');
+      const tapBanner = document.getElementById('arTapPlaceBanner');
+
+      if (arLatestDeviceAngles) {
+        const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
+        arAnchorWorld = { ...basis.forward };
+        arAnchorThetaBase = arBaseTheta;
+      } else {
+        arAnchorWorld = null;
+      }
+
+      guide.classList.remove('scanning');
+      guide.classList.add('locked');
+      statusText.textContent = 'ANCHOR TERKUNCI';
+      if (tapBanner) tapBanner.style.display = 'none';
+
+      viewer.style.opacity = '1';
+      viewer.style.pointerEvents = 'auto';
+      yayyAudio.currentTime = 0;
+      yayyAudio.play().catch(() => {});
+      showToast(`🎯 ${DINOSAURS[currentDinoIdx].name} ditempatkan di ruanganmu!`);
+      console.log('[Jurassia AR DEBUG] Anchor placed:', { dino: DINOSAURS[currentDinoIdx].id, hasGyro: !!arLatestDeviceAngles });
+    }
+
     async function startUniversalCameraAR() {
       if (isCameraARActive) return;
 
@@ -2136,16 +2216,23 @@
       if (btnLaunchAR) btnLaunchAR.disabled = true;
 
       try {
+        await logARAvailability('CameraAR-Start');
         stopCameraStreamOnly();
         showToast('📷 Mengaktifkan kamera AR...');
         arStream = await requestRearCameraStream();
 
         const videoEl = document.getElementById('arCameraFeed');
+        // Make #arCameraFeed visible BEFORE play() so iOS/Android video decoders render frames instead of black screen!
+        document.body.classList.add('camera-ar-active');
+        videoEl.setAttribute('playsinline', '');
+        videoEl.muted = true;
         videoEl.srcObject = arStream;
         await videoEl.play();
+        await waitForLiveVideoFrames(videoEl, 2800);
 
         isCameraARActive = true;
         isLaunchingAR = false;
+        isArAnchorPlaced = false;
         wasAutoRotateEnabled = viewer.hasAttribute('auto-rotate');
         viewer.removeAttribute('auto-rotate');
         applyNormalizedARScale();
@@ -2166,12 +2253,12 @@
         document.getElementById('arSizeSlider').value = '115';
         document.getElementById('arHeightSlider').value = '10';
         viewer.style.transform = `translate3d(0px, ${arVerticalOffset}px, 0)`;
-        viewer.style.opacity = '1';
-        viewer.style.pointerEvents = 'auto';
+        // Hide model during initial plane-scan phase until user taps to place anchor
+        viewer.style.opacity = '0';
+        viewer.style.pointerEvents = 'none';
         viewer.cameraOrbit = `${arBaseTheta}deg ${arBasePhi}deg ${arOrbitRadius}%`;
         viewer.cameraTarget = 'auto auto auto';
 
-        document.body.classList.add('camera-ar-active');
         document.getElementById('arHudDinoLabel').textContent = `${DINOSAURS[currentDinoIdx].icon} ${DINOSAURS[currentDinoIdx].name}`;
 
         const btnSceneViewer = document.getElementById('btnArSceneViewer');
@@ -2183,7 +2270,8 @@
         startGyroTracking();
         startArRenderLoop();
       } catch (err) {
-        console.warn('[Jurassia AR] Camera AR error:', err);
+        console.warn('[Jurassia AR DEBUG] Camera AR error:', err);
+        document.body.classList.remove('camera-ar-active');
         stopCameraStreamOnly();
         showARPermissionModal(err);
       } finally {
@@ -2195,17 +2283,16 @@
     function runFloorScanLockEffect() {
       const guide = document.getElementById('arSurfaceFloorGuide');
       const statusText = document.getElementById('arCameraStatusText');
+      const tapBanner = document.getElementById('arTapPlaceBanner');
+      isArAnchorPlaced = false;
+
       guide.classList.remove('locked');
       guide.classList.add('scanning');
+      guide.style.opacity = '';
       statusText.textContent = 'MEMINDAI AREA...';
-
-      setTimeout(() => {
-        if (!isCameraARActive) return;
-        guide.classList.remove('scanning');
-        guide.classList.add('locked');
-        statusText.textContent = 'BASE TERKUNCI';
-        showToast(`🎯 ${DINOSAURS[currentDinoIdx].name} terkunci di tempat! Arahkan kamera ke sekitar.`);
-      }, 900);
+      if (tapBanner) tapBanner.style.display = 'block';
+      viewer.style.opacity = '0';
+      viewer.style.pointerEvents = 'none';
     }
 
     function stopCameraStreamOnly() {
@@ -2217,13 +2304,13 @@
       if (videoEl) {
         videoEl.pause();
         videoEl.srcObject = null;
-        videoEl.load();
       }
     }
 
     function stopUniversalCameraAR() {
       if (!isCameraARActive) return;
       isCameraARActive = false;
+      isArAnchorPlaced = false;
       isLaunchingAR = false;
       cancelAnimationFrame(arRenderFrameId);
       arRenderFrameId = null;
@@ -2235,11 +2322,13 @@
       guide.classList.remove('scanning', 'locked');
       guide.style.transform = '';
       guide.style.opacity = '';
+      const tapBanner = document.getElementById('arTapPlaceBanner');
+      if (tapBanner) tapBanner.style.display = 'none';
 
       viewer.style.transform = '';
       viewer.style.opacity = '';
       viewer.style.pointerEvents = '';
-      applyNormalizedARScale();
+      viewer.scale = '1 1 1';
       viewer.cameraOrbit = '0deg 75deg 105%';
       viewer.cameraTarget = 'auto auto auto';
 
@@ -2250,8 +2339,8 @@
         viewer.setAttribute('auto-rotate', '');
         btnAutoRotate.classList.add('active');
       }
+      console.log('[Jurassia AR DEBUG] Exited Camera AR cleanly.');
     }
-
     // ----------------------------------------------------
     // 3D WORLD-SPACE SPATIAL ANCHORING (ZERO GIMBAL LOCK)
     // ----------------------------------------------------
@@ -2358,7 +2447,10 @@
         arSmoothX += (arTargetX - arSmoothX) * 0.28;
         arSmoothY += (arTargetY - arSmoothY) * 0.28;
 
-        if (arIsVisible) {
+        if (!isArAnchorPlaced) {
+          viewer.style.opacity = '0';
+          viewer.style.pointerEvents = 'none';
+        } else if (arIsVisible) {
           viewer.style.opacity = '1';
           viewer.style.pointerEvents = 'auto';
           viewer.style.transform = `translate3d(${arSmoothX.toFixed(1)}px, ${arSmoothY.toFixed(1)}px, 0)`;
@@ -2462,6 +2554,19 @@
         const basis = getDeviceBasis(arLatestDeviceAngles.alpha, arLatestDeviceAngles.beta, arLatestDeviceAngles.gamma);
         arAnchorWorld = { ...basis.forward };
         arAnchorThetaBase = arBaseTheta;
+      }
+    });
+
+    const arTapPlaceBanner = document.getElementById('arTapPlaceBanner');
+    if (arTapPlaceBanner) {
+      arTapPlaceBanner.addEventListener('click', (e) => {
+        e.stopPropagation();
+        placeDinoAnchorInCameraAR();
+      });
+    }
+    document.getElementById('cameraArHud').addEventListener('click', (e) => {
+      if (isCameraARActive && !isArAnchorPlaced && e.target.id === 'cameraArHud') {
+        placeDinoAnchorInCameraAR();
       }
     });
 

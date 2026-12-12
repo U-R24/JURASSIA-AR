@@ -1,5 +1,5 @@
 // JURASSIA AR & Book - High-Performance Service Worker v44 (Zero Bandwidth Contention + Offline Cache)
-const CACHE_NAME = 'jurassia-ar-v44';
+const CACHE_NAME = 'jurassia-ar-v45';
 
 // Only precache lightweight app shell (~150KB) so active dino GLB / book cover gets 100% bandwidth!
 const SHELL_ASSETS = [
