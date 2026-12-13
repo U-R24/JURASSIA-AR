@@ -1196,32 +1196,44 @@
   <div id="arSurfaceFloorGuide" class="ar-surface-floor-guide"></div>
   <div id="arFlashOverlay"></div>
 
-  <!-- Universal Live Camera AR HUD (Clean Fullscreen WebXR-style) -->
-  <div class="camera-ar-hud" id="cameraArHud" style="padding: 16px;">
-    <div class="camera-ar-top" style="justify-content: flex-end;">
-      <div id="arCameraStatusText" style="display:none;"></div>
-      <button class="ar-exit-btn" id="btnExitCameraAR" type="button" aria-label="Tutup AR" style="width: 42px; height: 42px; padding: 0; border-radius: 50%; justify-content: center; font-size: 1.15rem; background: rgba(15, 23, 42, 0.65); color: #fff; border: 1.5px solid rgba(255,255,255,0.35);">
-        ✕
+  <!-- Universal Live Camera AR HUD -->
+  <div class="camera-ar-hud" id="cameraArHud">
+    <div class="camera-ar-top">
+      <button class="ar-exit-btn" id="btnExitCameraAR" type="button">
+        <span>✕</span> Keluar AR
       </button>
+      <div class="ar-live-pill" id="arCameraStatusPill">
+        <span class="radar-dot" style="margin:0;"></span>
+        <span id="arCameraStatusText">ARAHKAN KE AREA LUAS...</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="ar-hud-btn" id="btnArRoar" type="button" title="Suara Raungan">🔊</button>
+        <button class="ar-hud-btn" id="btnArSpeech" type="button" title="Fakta Unik">🗣️</button>
+      </div>
     </div>
 
-    <div class="camera-ar-bottom" style="align-items: center; gap: 8px;">
-      <div class="camera-ar-sliders" style="display:none;">
-        <input type="range" id="arSizeSlider" min="60" max="180" value="115" />
-        <input type="range" id="arHeightSlider" min="-70" max="110" value="10" />
+    <div class="camera-ar-bottom">
+      <div class="camera-ar-sliders">
+        <label class="ar-slider-group">
+          <span>📏 Ukuran</span>
+          <input type="range" id="arSizeSlider" min="60" max="180" value="115" />
+        </label>
+        <label class="ar-slider-group">
+          <span>↕️ Posisi</span>
+          <input type="range" id="arHeightSlider" min="-70" max="110" value="10" />
+        </label>
       </div>
-      <div class="camera-ar-actions" style="justify-content: center;">
-        <div class="ar-dino-switcher" style="background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(255,255,255,0.28);">
+
+      <div class="camera-ar-actions">
+        <div class="ar-dino-switcher">
           <button class="ar-nav-arrow" id="btnArPrevDino" type="button" aria-label="Dino Sebelumnya">◀</button>
-          <span id="arHudDinoLabel" style="padding: 0 8px; color: #fff;">🦖 T-Rex</span>
+          <span id="arHudDinoLabel" style="padding: 0 6px;">🦖 T-Rex</span>
           <button class="ar-nav-arrow" id="btnArNextDino" type="button" aria-label="Dino Berikutnya">▶</button>
         </div>
-        <button id="btnArRoar" type="button" style="display:none;"></button>
-        <button id="btnArSpeech" type="button" style="display:none;"></button>
-        <button id="btnArSnapshot" type="button" style="display:none;"></button>
-        <button id="btnArGyro" type="button" style="display:none;"></button>
-        <button id="btnArRescan" type="button" style="display:none;"></button>
-        <button id="btnArSceneViewer" type="button" style="display:none;"></button>
+        <button class="ar-hud-btn primary" id="btnArSnapshot" type="button">📸 Foto AR</button>
+        <button class="ar-hud-btn active" id="btnArGyro" type="button">🧭 Lock: ON</button>
+        <button class="ar-hud-btn" id="btnArRescan" type="button">🎯 Kunci di Sini</button>
+        <button class="ar-hud-btn" id="btnArSceneViewer" type="button" style="display:none;">⚡ ARCore</button>
       </div>
     </div>
   </div>
@@ -1258,9 +1270,9 @@
       <div class="ar-hud-card">
         <div class="hud-status">
           <span class="radar-dot"></span>
-          <span>MEMINDAI BIDANG DASAR (BASE SPAWN)...</span>
+          <span>ARAHKAN KAMERA KE AREA LUAS...</span>
         </div>
-        <p class="hud-tip">Gerakkan HP perlahan di atas lantai atau meja untuk mengunci titik spawn dino!</p>
+        <p class="hud-tip">Arahkan kamera ke area yang luas, Dino akan otomatis muncul!</p>
       </div>
     </div>
   </model-viewer>
@@ -1912,9 +1924,9 @@
         const dims = viewer.getDimensions();
         if (!dims) return;
         const maxDim = Math.max(dims.x || 0, dims.y || 0, dims.z || 0);
-        // Normalize oversized models (244m-388m GLBs) to ~1.8m room scale like T-Rex
-        if (maxDim > 2.8 || (maxDim > 0 && maxDim < 0.4)) {
-          const s = (1.8 / maxDim).toFixed(5);
+        // Normalize ALL 6 models to ~2.6m life-size room scale (matching Video 2)
+        if (maxDim > 0) {
+          const s = (2.6 / maxDim).toFixed(5);
           viewer.scale = `${s} ${s} ${s}`;
         }
       } catch (err) {
@@ -2268,16 +2280,21 @@
       const guide = document.getElementById('arSurfaceFloorGuide');
       const statusText = document.getElementById('arCameraStatusText');
       const tapBanner = document.getElementById('arTapPlaceBanner');
-      isArAnchorPlaced = true;
+      isArAnchorPlaced = false;
 
       guide.classList.remove('locked');
-      guide.classList.remove('scanning'); guide.style.opacity = '0';
+      guide.classList.add('scanning');
       guide.style.opacity = '';
-      statusText.textContent = 'MEMINDAI AREA...';
+      statusText.textContent = 'ARAHKAN KE AREA LUAS...';
       if (tapBanner) tapBanner.style.display = 'none';
-      isArAnchorPlaced = true;
-      viewer.style.opacity = '1';
-      viewer.style.pointerEvents = 'auto';
+      viewer.style.opacity = '0';
+      viewer.style.pointerEvents = 'none';
+      showToast('📡 Arahkan kamera ke area yang luas, Dino akan otomatis muncul!');
+
+      setTimeout(() => {
+        if (!isCameraARActive) return;
+        placeDinoAnchorInCameraAR();
+      }, 1200);
     }
 
     function stopCameraStreamOnly() {
