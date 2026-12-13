@@ -1832,7 +1832,7 @@
         arHudLabel.textContent = `\ \`;
       }
       const webxrLabel = document.getElementById('webxrDinoLabel');
-      if (webxrLabel) webxrLabel.textContent = `\ \`;
+      if (webxrLabel) webxrLabel.textContent = `${dino.icon} ${dino.name}`;
 
       if (viewer.getAttribute('src') !== dino.file) {
         startLoadingAnimation(dino);
