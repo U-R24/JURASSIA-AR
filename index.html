@@ -1829,8 +1829,10 @@
       }
       const arHudLabel = document.getElementById('arHudDinoLabel');
       if (arHudLabel) {
-        arHudLabel.textContent = `${dino.icon} ${dino.name}`;
+        arHudLabel.textContent = `\ \`;
       }
+      const webxrLabel = document.getElementById('webxrDinoLabel');
+      if (webxrLabel) webxrLabel.textContent = `\ \`;
 
       if (viewer.getAttribute('src') !== dino.file) {
         startLoadingAnimation(dino);
