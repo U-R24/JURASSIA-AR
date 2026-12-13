@@ -454,7 +454,7 @@
       justify-content: center;
       background: radial-gradient(circle at center, rgba(224, 242, 254, 0.96) 0%, rgba(186, 230, 253, 0.96) 60%, rgba(125, 211, 252, 0.98) 100%);
       padding: 24px;
-      transition: opacity 0.4s ease, visibility 0.4s;
+      transition: opacity 0.22s ease, visibility 0.22s;
     }
 
     .loading-overlay.hide {
@@ -1811,7 +1811,7 @@
       loadingSubtext.textContent = `Menyiapkan petualangan 3D AR... 20%`;
 
       clearTimeout(loadSafetyTimer);
-      loadSafetyTimer = setTimeout(stopLoadingAnimation, 35000);
+      loadSafetyTimer = setTimeout(stopLoadingAnimation, 1800);
     }
 
     function stopLoadingAnimation() {
@@ -3018,6 +3018,9 @@
     window.addEventListener('offline', () => showToast('📴 Mode Offline aktif: Semua 3D & Suara tetap lancar!'));
 
     // Init
+    // Fast initial loading page cap (max 1.8s so slow connections never wait long)
+    loadSafetyTimer = setTimeout(stopLoadingAnimation, 1800);
+
     window.addEventListener('DOMContentLoaded', () => {
       renderSelector();
       selectDino(currentDinoIdx);
