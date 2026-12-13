@@ -177,6 +177,27 @@
     }
 
     model-viewer::part(default-progress-bar) { display: none !important; }
+    /* Controls visible INSIDE native WebXR AR session */
+    .webxr-ar-overlay {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 12px;
+      right: 12px;
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    model-viewer[ar-status="session-started"] .webxr-ar-overlay,
+    model-viewer[ar-status="object-placed"] .webxr-ar-overlay {
+      display: flex;
+    }
+    .webxr-ar-overlay > * {
+      pointer-events: auto;
+    }
     model-viewer::part(default-ar-button) {
       display: none;
     }
@@ -1259,6 +1280,16 @@
 
     <button slot="ar-button" id="hiddenArSlotBtn" style="display: none;" aria-hidden="true" tabindex="-1"></button>
     <div slot="progress-bar" style="display: none;"></div>
+    <!-- WebXR AR Controls (Visible inside Chrome WebXR dom-overlay!) -->
+    <div class="webxr-ar-overlay" id="webxrArOverlay">
+      <div class="ar-dino-switcher" style="background: rgba(15, 23, 42, 0.72); border: 1.5px solid rgba(255,255,255,0.35);">
+        <button class="ar-nav-arrow" id="btnWebxrPrev" type="button" aria-label="Dino Sebelumnya">◀</button>
+        <span id="webxrDinoLabel" style="padding: 0 8px; color: #fff; font-weight: 900;">🦖 T-Rex</span>
+        <button class="ar-nav-arrow" id="btnWebxrNext" type="button" aria-label="Dino Berikutnya">▶</button>
+      </div>
+      <button class="ar-hud-btn" id="btnWebxrRoar" type="button" style="background: rgba(244, 63, 94, 0.9); color: #fff; border: 1.5px solid #fecdd3;">🔊 ROWR!</button>
+      <button class="ar-hud-btn" id="btnWebxrSpeech" type="button" style="background: rgba(2, 132, 199, 0.9); color: #fff; border: 1.5px solid #bae6fd;">🗣️ Fakta</button>
+    </div>
 
     <!-- Real-Time In-Camera Radar Reticle & Base Scanning HUD -->
     <div slot="ar-prompt" class="ar-scanner-hud">
@@ -1924,10 +1955,12 @@
         const dims = viewer.getDimensions();
         if (!dims) return;
         const maxDim = Math.max(dims.x || 0, dims.y || 0, dims.z || 0);
-        // Normalize ALL 6 models to ~2.6m life-size room scale (matching Video 2)
-        if (maxDim > 0) {
-          const s = (2.6 / maxDim).toFixed(5);
+        // Keep well-sized models (like trex.glb 1.7m) at native 1:1 to avoid WebXR glitches; normalize oversized/tiny models to 2.2m
+        if (maxDim > 2.8 || (maxDim > 0 && maxDim < 0.45)) {
+          const s = (2.2 / maxDim).toFixed(5);
           viewer.scale = `${s} ${s} ${s}`;
+        } else {
+          viewer.scale = '1 1 1';
         }
       } catch (err) {
         console.warn('[Jurassia AR] Scale normalization skipped:', err);
@@ -2426,11 +2459,11 @@
           const yCam = dot3(arAnchorWorld, basis.up);
           const zCam = dot3(arAnchorWorld, basis.forward);
 
-          if (zCam > 0.14) {
+          if (zCam > -0.15) {
             arIsVisible = true;
             const focal = (window.innerHeight * 0.5) / Math.tan(28 * Math.PI / 180);
-            arTargetX = (xCam / zCam) * focal;
-            arTargetY = -(yCam / zCam) * focal + arVerticalOffset;
+            const safeZ = Math.max(0.25, zCam); arTargetX = Math.max(-window.innerWidth * 0.75, Math.min(window.innerWidth * 0.75, (xCam / safeZ) * focal));
+            arTargetY = Math.max(-window.innerHeight * 0.55, Math.min(window.innerHeight * 0.55, -(yCam / safeZ) * focal + arVerticalOffset));
 
             const relAzimuth = Math.atan2(xCam, zCam) * (180 / Math.PI);
             const relElev = Math.asin(Math.max(-0.85, Math.min(0.85, yCam))) * (180 / Math.PI);
