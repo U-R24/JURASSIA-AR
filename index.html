@@ -2564,6 +2564,40 @@
     document.getElementById('btnArRoar').addEventListener('click', playCurrentRoar);
     document.getElementById('btnArSpeech').addEventListener('click', speakCurrentDino);
 
+    const webxrOverlayEl = document.getElementById('webxrArOverlay');
+    if (webxrOverlayEl) {
+      webxrOverlayEl.addEventListener('beforexrselect', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend'].forEach((evtName) => {
+        webxrOverlayEl.addEventListener(evtName, (e) => {
+          e.stopPropagation();
+        });
+      });
+    }
+
+    function bindWebxrTap(id, handler) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let lastFire = 0;
+      const run = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const now = performance.now();
+        if (now - lastFire < 280) return;
+        lastFire = now;
+        handler();
+      };
+      el.addEventListener('touchend', run, { passive: false });
+      el.addEventListener('click', run);
+    }
+
+    bindWebxrTap('btnWebxrRoar', playCurrentRoar);
+    bindWebxrTap('btnWebxrSpeech', speakCurrentDino);
+    bindWebxrTap('btnWebxrPrev', () => selectDino((currentDinoIdx - 1 + DINOSAURS.length) % DINOSAURS.length));
+    bindWebxrTap('btnWebxrNext', () => selectDino((currentDinoIdx + 1) % DINOSAURS.length));
+
     document.getElementById('btnArPrevDino').addEventListener('click', () => {
       selectDino((currentDinoIdx - 1 + DINOSAURS.length) % DINOSAURS.length);
     });
