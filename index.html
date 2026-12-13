@@ -1196,51 +1196,35 @@
   <div id="arSurfaceFloorGuide" class="ar-surface-floor-guide"></div>
   <div id="arFlashOverlay"></div>
 
-  <!-- Universal Live Camera AR HUD -->
-  <div class="camera-ar-hud" id="cameraArHud">
-    <div class="camera-ar-top">
-      <button class="ar-exit-btn" id="btnExitCameraAR" type="button">
-        <span>✕</span> Keluar AR
+  <!-- Universal Live Camera AR HUD (Clean Fullscreen WebXR-style) -->
+  <div class="camera-ar-hud" id="cameraArHud" style="padding: 16px;">
+    <div class="camera-ar-top" style="justify-content: flex-end;">
+      <div id="arCameraStatusText" style="display:none;"></div>
+      <button class="ar-exit-btn" id="btnExitCameraAR" type="button" aria-label="Tutup AR" style="width: 42px; height: 42px; padding: 0; border-radius: 50%; justify-content: center; font-size: 1.15rem; background: rgba(15, 23, 42, 0.65); color: #fff; border: 1.5px solid rgba(255,255,255,0.35);">
+        ✕
       </button>
-      <div class="ar-live-pill" id="arCameraStatusPill">
-        <span class="radar-dot" style="margin:0;"></span>
-        <span id="arCameraStatusText">MEMINDAI AREA...</span>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button class="ar-hud-btn" id="btnArRoar" type="button" title="Suara Raungan">🔊</button>
-        <button class="ar-hud-btn" id="btnArSpeech" type="button" title="Fakta Unik">🗣️</button>
-      </div>
     </div>
 
-    <div id="arTapPlaceBanner" style="display:none; margin: auto auto 16px; background: rgba(15, 23, 42, 0.82); color: #fef08a; padding: 10px 18px; border-radius: 999px; font-weight: 900; font-size: 0.9rem; border: 2px solid #4ade80; text-align: center; pointer-events: auto; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.35);">
-      🎯 Arahkan ke lantai/meja, lalu <u>Ketuk Layar</u> untuk munculkan Dino!
-    </div>
-    <div class="camera-ar-bottom">
-      <div class="camera-ar-sliders">
-        <label class="ar-slider-group">
-          <span>📏 Ukuran</span>
-          <input type="range" id="arSizeSlider" min="60" max="180" value="115" />
-        </label>
-        <label class="ar-slider-group">
-          <span>↕️ Posisi</span>
-          <input type="range" id="arHeightSlider" min="-70" max="110" value="10" />
-        </label>
+    <div class="camera-ar-bottom" style="align-items: center; gap: 8px;">
+      <div class="camera-ar-sliders" style="display:none;">
+        <input type="range" id="arSizeSlider" min="60" max="180" value="115" />
+        <input type="range" id="arHeightSlider" min="-70" max="110" value="10" />
       </div>
-
-      <div class="camera-ar-actions">
-        <div class="ar-dino-switcher">
+      <div class="camera-ar-actions" style="justify-content: center;">
+        <div class="ar-dino-switcher" style="background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(255,255,255,0.28);">
           <button class="ar-nav-arrow" id="btnArPrevDino" type="button" aria-label="Dino Sebelumnya">◀</button>
-          <span id="arHudDinoLabel" style="padding: 0 6px;">🦖 T-Rex</span>
+          <span id="arHudDinoLabel" style="padding: 0 8px; color: #fff;">🦖 T-Rex</span>
           <button class="ar-nav-arrow" id="btnArNextDino" type="button" aria-label="Dino Berikutnya">▶</button>
         </div>
-        <button class="ar-hud-btn primary" id="btnArSnapshot" type="button">📸 Foto AR</button>
-        <button class="ar-hud-btn active" id="btnArGyro" type="button">🧭 Lock: ON</button>
-        <button class="ar-hud-btn" id="btnArRescan" type="button">🎯 Kunci di Sini</button>
-        <button class="ar-hud-btn" id="btnArSceneViewer" type="button" style="display:none;">⚡ ARCore</button>
+        <button id="btnArRoar" type="button" style="display:none;"></button>
+        <button id="btnArSpeech" type="button" style="display:none;"></button>
+        <button id="btnArSnapshot" type="button" style="display:none;"></button>
+        <button id="btnArGyro" type="button" style="display:none;"></button>
+        <button id="btnArRescan" type="button" style="display:none;"></button>
+        <button id="btnArSceneViewer" type="button" style="display:none;"></button>
       </div>
     </div>
   </div>
-
   <!-- Google 3D Viewer & Real-Time AR -->
   <model-viewer
     id="viewer"
@@ -2132,7 +2116,7 @@
       throw lastErr || new Error('CAMERA_FAILED');
     }
 
-    let isArAnchorPlaced = false;
+    let isArAnchorPlaced = true;
 
     async function logARAvailability(contextLabel) {
       let camPerm = 'unknown';
@@ -2232,7 +2216,7 @@
 
         isCameraARActive = true;
         isLaunchingAR = false;
-        isArAnchorPlaced = false;
+        isArAnchorPlaced = true;
         wasAutoRotateEnabled = viewer.hasAttribute('auto-rotate');
         viewer.removeAttribute('auto-rotate');
         applyNormalizedARScale();
@@ -2254,8 +2238,8 @@
         document.getElementById('arHeightSlider').value = '10';
         viewer.style.transform = `translate3d(0px, ${arVerticalOffset}px, 0)`;
         // Hide model during initial plane-scan phase until user taps to place anchor
-        viewer.style.opacity = '0';
-        viewer.style.pointerEvents = 'none';
+        viewer.style.opacity = '1';
+        viewer.style.pointerEvents = 'auto';
         viewer.cameraOrbit = `${arBaseTheta}deg ${arBasePhi}deg ${arOrbitRadius}%`;
         viewer.cameraTarget = 'auto auto auto';
 
@@ -2284,15 +2268,16 @@
       const guide = document.getElementById('arSurfaceFloorGuide');
       const statusText = document.getElementById('arCameraStatusText');
       const tapBanner = document.getElementById('arTapPlaceBanner');
-      isArAnchorPlaced = false;
+      isArAnchorPlaced = true;
 
       guide.classList.remove('locked');
-      guide.classList.add('scanning');
+      guide.classList.remove('scanning'); guide.style.opacity = '0';
       guide.style.opacity = '';
       statusText.textContent = 'MEMINDAI AREA...';
-      if (tapBanner) tapBanner.style.display = 'block';
-      viewer.style.opacity = '0';
-      viewer.style.pointerEvents = 'none';
+      if (tapBanner) tapBanner.style.display = 'none';
+      isArAnchorPlaced = true;
+      viewer.style.opacity = '1';
+      viewer.style.pointerEvents = 'auto';
     }
 
     function stopCameraStreamOnly() {
@@ -2310,7 +2295,7 @@
     function stopUniversalCameraAR() {
       if (!isCameraARActive) return;
       isCameraARActive = false;
-      isArAnchorPlaced = false;
+      isArAnchorPlaced = true;
       isLaunchingAR = false;
       cancelAnimationFrame(arRenderFrameId);
       arRenderFrameId = null;
