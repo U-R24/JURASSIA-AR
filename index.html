@@ -181,22 +181,25 @@
     .webxr-ar-overlay {
       display: none;
       position: fixed;
-      bottom: 18px;
+      bottom: 20px;
       left: 12px;
       right: 12px;
-      z-index: 50;
+      z-index: 2147483647;
       justify-content: center;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      pointer-events: none;
+      pointer-events: auto;
+      touch-action: manipulation;
     }
     model-viewer[ar-status="session-started"] .webxr-ar-overlay,
     model-viewer[ar-status="object-placed"] .webxr-ar-overlay {
       display: flex;
     }
-    .webxr-ar-overlay > * {
-      pointer-events: auto;
+    .webxr-ar-overlay button {
+      pointer-events: auto !important;
+      touch-action: manipulation;
+      cursor: pointer;
     }
     model-viewer::part(default-ar-button) {
       display: none;
